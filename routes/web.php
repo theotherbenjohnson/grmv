@@ -26,15 +26,6 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    // Flowbite demo page
-    Route::get('/flowbite-demo', function () {
-        return view('flowbite-demo');
-    })->name('flowbite.demo');
-    
-    // Future routes for candidates, jobs, etc. will be added here
-});
-
-Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
