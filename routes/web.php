@@ -20,7 +20,7 @@ Route::get('/', function () {
         return redirect()->route('dashboard');
     }
     
-    return view('welcome');
+    return redirect()->route('login');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
