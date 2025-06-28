@@ -12,6 +12,7 @@
 - Livewire for reactive components
 - Alpine.js for lightweight JavaScript interactions
 - TailwindCSS for styling
+- Flowbite for UI components
 - Vite for asset bundling
 
 ### Infrastructure
@@ -96,6 +97,7 @@
 ### JavaScript Libraries
 - AlpineJS
 - TailwindCSS
+- Flowbite UI components
 
 ## API Integrations
 - None currently planned

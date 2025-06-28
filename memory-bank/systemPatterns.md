@@ -6,13 +6,14 @@
 - Laravel MVC architecture
 - Livewire for dynamic frontend components
 - TailwindCSS for styling
+- Flowbite for UI components
 - AWS S3 for file storage
 
 ### Database Patterns
 - MySQL database
 - Eloquent ORM for database interactions
 - Many-to-many relationships for candidates and jobs
-- Polymorphic relationships for attachments (resumes, LinkedIn profiles)
+- Polymorphic relationships for attachments (resumes, LinkedIn PDFs)
 
 ## Design Patterns
 
@@ -99,6 +100,35 @@ class CandidateForm extends Component
 }
 ```
 
+### Flowbite UI Component Pattern
+For consistent UI elements using Blade components:
+```blade
+<!-- Example implementation -->
+<x-flowbite.card>
+    <x-slot name="title">Card Title</x-slot>
+    <x-slot name="icon">
+        <!-- SVG icon here -->
+    </x-slot>
+    Card content goes here
+    <x-slot name="footer">
+        <x-flowbite.button>Action Button</x-flowbite.button>
+    </x-slot>
+</x-flowbite.card>
+
+<x-flowbite.button color="blue" size="lg">Large Blue Button</x-flowbite.button>
+
+<x-flowbite.modal id="example-modal" title="Modal Title">
+    <x-slot name="trigger">
+        <x-flowbite.button>Open Modal</x-flowbite.button>
+    </x-slot>
+    Modal content here
+    <x-slot name="footer">
+        <x-flowbite.button data-modal-hide="example-modal" color="gray">Cancel</x-flowbite.button>
+        <x-flowbite.button data-modal-hide="example-modal">Confirm</x-flowbite.button>
+    </x-slot>
+</x-flowbite.modal>
+```
+
 ## File Structure
 
 ### Models
@@ -129,6 +159,15 @@ class CandidateForm extends Component
 - Job form components
 - Profile builder components
 - File upload components
+
+### Blade Components
+- Flowbite UI components
+  - Card components
+  - Button components
+  - Modal components
+  - Form components
+  - Table components
+  - Navigation components
 
 ## Common Code Patterns
 
