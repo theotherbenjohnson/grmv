@@ -189,32 +189,37 @@
                     </dl>
                 </div>
 
-                <!-- Delete Section -->
-                <div class="mt-6 bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/20 dark:border-red-800 p-4">
-                    <div class="flex">
-                        <div class="flex-shrink-0">
-                            <svg class="w-4 h-4 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-                            </svg>
+            </div>
+        </div>
+    </form>
+
+    <!-- Delete Section - Outside of main form -->
+    <div class="mt-6">
+        <div class="lg:col-span-1 lg:ml-auto lg:max-w-sm">
+            <div class="bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/20 dark:border-red-800 p-4">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <svg class="w-4 h-4 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-red-800 dark:text-red-300">Danger Zone</h3>
+                        <div class="mt-2 text-sm text-red-700 dark:text-red-400">
+                            <p>Deleting this candidate will permanently remove all associated data.</p>
                         </div>
-                        <div class="ml-3">
-                            <h3 class="text-sm font-medium text-red-800 dark:text-red-300">Danger Zone</h3>
-                            <div class="mt-2 text-sm text-red-700 dark:text-red-400">
-                                <p>Deleting this candidate will permanently remove all associated data.</p>
-                            </div>
-                            <div class="mt-3">
-                                <form method="POST" action="{{ route('candidates.destroy', $candidate) }}" onsubmit="return confirm('Are you sure you want to delete this candidate? This action cannot be undone.')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-700 bg-red-100 hover:bg-red-200 focus:ring-4 focus:ring-red-300 font-medium rounded-lg text-xs px-3 py-1.5 text-center dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800">
-                                        Delete Candidate
-                                    </button>
-                                </form>
-                            </div>
+                        <div class="mt-3">
+                            <form method="POST" action="{{ route('candidates.destroy', $candidate) }}" onsubmit="return confirm('Are you sure you want to delete this candidate? This action cannot be undone.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-red-700 bg-red-100 hover:bg-red-200 focus:ring-4 focus:ring-red-300 font-medium rounded-lg text-xs px-3 py-1.5 text-center dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800">
+                                    Delete Candidate
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </form>
+    </div>
 </x-app-with-sidebar> 
