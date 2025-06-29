@@ -123,7 +123,7 @@ class OpenAIProfileService
         $intakeResponses = $this->getIntakeResponses($profile);
         $documentData = $this->getDocumentData($profile);
         
-        $content = $this->generateSectionContent($section, $intakeResponses, $documentData);
+        $content = $this->generateSectionContent($section, $intakeResponses, $documentData, $profile);
         
         // Update or create the section content
         ProfileSectionContent::updateOrCreate(
@@ -203,9 +203,9 @@ class OpenAIProfileService
     /**
      * Generate content for a specific profile section.
      */
-    private function generateSectionContent(ProfileSection $section, array $intakeResponses, array $documentData): string
+    private function generateSectionContent(ProfileSection $section, array $intakeResponses, array $documentData, Profile $profile): string
     {
-        $prompt = $this->buildSectionPrompt($section, $intakeResponses, $documentData);
+        $prompt = $this->buildSectionPrompt($section, $intakeResponses, $documentData, $profile);
         
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $this->apiKey,
@@ -260,22 +260,78 @@ class OpenAIProfileService
     /**
      * Build section generation prompt.
      */
-    private function buildSectionPrompt(ProfileSection $section, array $intakeResponses, array $documentData): string
+    private function buildSectionPrompt(ProfileSection $section, array $intakeResponses, array $documentData, ?Profile $profile = null): string
     {
-        $prompt = $section->ai_prompt_template;
+        // Start with a base prompt that works even without specific data
+        $candidateInfo = $this->getCandidateContext($profile);
         
-        // Replace placeholders with actual intake responses
-        foreach ($intakeResponses as $key => $response) {
-            $prompt = str_replace('{' . $key . '}', $response, $prompt);
+        $basePrompt = "Create professional content for the '{$section->title}' section of a legal recruitment profile for {$candidateInfo['name']}.";
+        
+        // Add specific section guidance
+        $sectionGuidance = match($section->key) {
+            'personal_summary' => "Write a compelling 2-3 sentence professional summary highlighting their legal background and career value proposition.",
+            'key_skills' => "List 5-7 key legal skills and areas of expertise in a professional format.",
+            'experience_highlights' => "Create 3-4 bullet points showcasing notable legal experience and achievements.",
+            'education' => "Format their educational background including law degree and any relevant certifications.",
+            'contact_preferences' => "Create a professional contact and availability section.",
+            'career_objectives' => "Write 2-3 sentences about their career goals and target opportunities in the legal field.",
+            'achievements' => "Highlight 3-4 key professional achievements or recognitions.",
+            'certifications' => "List relevant bar admissions, certifications, and professional licenses.",
+            'additional_information' => "Include any relevant additional professional information such as language skills or specialized expertise.",
+            default => "Create appropriate professional content for this section."
+        };
+        
+        $prompt = $basePrompt . " " . $sectionGuidance;
+        
+        // Add intake data if available
+        if (!empty($intakeResponses)) {
+            $prompt .= "\n\nCandidate provided the following information:";
+            foreach ($intakeResponses as $key => $response) {
+                $prompt .= "\n- " . ucwords(str_replace('_', ' ', $key)) . ": " . $response;
+            }
         }
         
-        // Add document context
+        // Add document context if available
         if (!empty($documentData)) {
-            $prompt .= "\n\nAdditional context from documents:\n";
-            $prompt .= json_encode($documentData, JSON_PRETTY_PRINT);
+            $prompt .= "\n\nAdditional context from uploaded documents:";
+            foreach ($documentData as $type => $data) {
+                $prompt .= "\n" . ucfirst($type) . " data: " . json_encode($data, JSON_PRETTY_PRINT);
+            }
         }
+        
+        // Add candidate context
+        $prompt .= "\n\nCandidate Details:";
+        $prompt .= "\n- Name: " . $candidateInfo['name'];
+        $prompt .= "\n- Email: " . $candidateInfo['email'];
+        $prompt .= "\n- Location: " . $candidateInfo['location'];
+        $prompt .= "\n- Status: " . $candidateInfo['status'];
+        
+        $prompt .= "\n\nGenerate professional, client-ready content. Do not ask for additional information or include placeholders. Write complete, polished content ready for presentation.";
         
         return $prompt;
+    }
+    
+    /**
+     * Get candidate context for prompts.
+     */
+    private function getCandidateContext(?Profile $profile): array
+    {
+        if (!$profile || !$profile->candidate) {
+            return [
+                'name' => 'the candidate',
+                'email' => 'Not provided',
+                'location' => 'Not specified',
+                'status' => 'active'
+            ];
+        }
+        
+        $candidate = $profile->candidate;
+        return [
+            'name' => $candidate->first_name . ' ' . $candidate->last_name,
+            'email' => $candidate->email ?? 'Not provided',
+            'location' => $candidate->location ?? 'Not specified',
+            'status' => $candidate->status ?? 'active'
+        ];
     }
     
     /**
