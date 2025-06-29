@@ -1,5 +1,5 @@
 <div class="p-6">
-    <h3 class="text-xl font-semibold text-gray-900 mb-6">Step 2: Intake Call Questions</h3>
+    <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Step 3: Intake Questions</h3>
     
     <form action="{{ route('profiles.store') }}" method="POST" class="space-y-6">
         @csrf
@@ -7,19 +7,19 @@
         <input type="hidden" name="profile_id" value="{{ $profile->id }}">
         
         <!-- Profile Context -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4 mb-6">
             <div class="flex items-start">
                 <div class="flex-shrink-0">
                     <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
                     </svg>
                 </div>
                 <div class="ml-3">
-                    <h4 class="text-sm font-medium text-blue-900">Profile Information</h4>
-                    <div class="mt-1 text-sm text-blue-700">
+                    <h4 class="text-sm font-medium text-blue-900 dark:text-blue-300">💬 Optional Intake Questions</h4>
+                    <div class="mt-1 text-sm text-blue-700 dark:text-blue-400">
                         <p><strong>Candidate:</strong> {{ $profile->candidate->first_name }} {{ $profile->candidate->last_name }}</p>
-                        <p><strong>Profile Type:</strong> {{ ucfirst($profile->template_type) }} Template</p>
                         <p><strong>Profile Name:</strong> {{ $profile->name }}</p>
+                        <p class="mt-2"><span class="font-medium">This step is optional</span> - you can skip and proceed directly to generation, or answer questions to enhance profile quality.</p>
                     </div>
                 </div>
             </div>
@@ -27,103 +27,112 @@
 
         <!-- Dynamic Intake Questions -->
         <div class="space-y-6">
-            @php
-                $intakeQuestions = App\Models\IntakeQuestion::active()->ordered()->get();
-                $existingResponses = $profile->intakeResponses()->pluck('response', 'intake_question_id')->toArray();
-            @endphp
-            
-            @foreach($intakeQuestions as $question)
-                <div class="bg-white border border-gray-200 rounded-lg p-6">
-                    <label for="question_{{ $question->id }}" class="block text-sm font-medium text-gray-900 mb-2">
-                        {{ $question->question_text }}
-                        @if($question->isRequired())
-                            <span class="text-red-500">*</span>
-                        @endif
-                    </label>
-                    
-                                         @if($question->getInputType() === 'textarea')
-                        <textarea 
-                            id="question_{{ $question->id }}" 
-                            name="question_{{ $question->id }}" 
-                            rows="4"
-                            {{ $question->isRequired() ? 'required' : '' }}
-                            placeholder="Please provide details..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, $existingResponses[$question->id] ?? ($question->question_text === 'Candidate name:' ? $profile->candidate->first_name . ' ' . $profile->candidate->last_name : '')) }}</textarea>
-                    
-                    @elseif($question->getInputType() === 'select')
-                        <select 
-                            id="question_{{ $question->id }}" 
-                            name="question_{{ $question->id }}"
-                            {{ $question->isRequired() ? 'required' : '' }}
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">
-                            <option value="">Choose an option...</option>
-                            @if($question->hasOptions())
-                                @foreach($question->options as $option)
-                                    <option value="{{ $option }}" {{ old('question_' . $question->id, $existingResponses[$question->id] ?? '') === $option ? 'selected' : '' }}>
-                                        {{ $option }}
-                                    </option>
-                                @endforeach
+            @if($intakeQuestions && $intakeQuestions->count() > 0)
+                @foreach($intakeQuestions as $question)
+                    <div class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-6">
+                        <label for="question_{{ $question->id }}" class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+                            {{ $question->question_text }}
+                            @if($question->isRequired())
+                                <span class="text-red-500">*</span>
                             @endif
-                        </select>
+                        </label>
+                        
+                        @if($question->getInputType() === 'textarea')
+                            <textarea 
+                                id="question_{{ $question->id }}" 
+                                name="question_{{ $question->id }}" 
+                                rows="4"
+                                {{ $question->isRequired() ? 'required' : '' }}
+                                placeholder="Please provide details..."
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : ($question->question_text === 'Candidate name:' ? $profile->candidate->first_name . ' ' . $profile->candidate->last_name : '')) }}</textarea>
                     
-                    @else
-                        @php
-                            $defaultValue = '';
-                            if ($question->question_text === 'Candidate name:') {
-                                $defaultValue = $profile->candidate->first_name . ' ' . $profile->candidate->last_name;
-                            }
-                        @endphp
-                        <input 
-                            type="{{ $question->getInputType() }}" 
-                            id="question_{{ $question->id }}" 
-                            name="question_{{ $question->id }}" 
-                            value="{{ old('question_' . $question->id, $existingResponses[$question->id] ?? $defaultValue) }}"
-                            {{ $question->isRequired() ? 'required' : '' }}
-                            placeholder="Enter your response..."
-                            {{ $question->question_text === 'Candidate name:' ? 'readonly' : '' }}
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm {{ $question->question_text === 'Candidate name:' ? 'bg-gray-50' : '' }}">
-                    @endif
+                        @elseif($question->getInputType() === 'select')
+                            <select 
+                                id="question_{{ $question->id }}" 
+                                name="question_{{ $question->id }}"
+                                {{ $question->isRequired() ? 'required' : '' }}
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">
+                                <option value="">Choose an option...</option>
+                                @if($question->hasOptions())
+                                    @foreach($question->options as $option)
+                                        <option value="{{ $option }}" {{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : '') === $option ? 'selected' : '' }}>
+                                            {{ $option }}
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
                     
-                    @error('question_' . $question->id)
-                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                    
-                    @if($question->description)
-                        <p class="mt-2 text-sm text-gray-500">{{ $question->description }}</p>
-                    @endif
+                        @else
+                            @php
+                                $defaultValue = '';
+                                if ($question->question_text === 'Candidate name:') {
+                                    $defaultValue = $profile->candidate->first_name . ' ' . $profile->candidate->last_name;
+                                }
+                                $currentValue = old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : $defaultValue);
+                            @endphp
+                            <input 
+                                type="{{ $question->getInputType() }}" 
+                                id="question_{{ $question->id }}" 
+                                name="question_{{ $question->id }}" 
+                                value="{{ $currentValue }}"
+                                {{ $question->isRequired() ? 'required' : '' }}
+                                placeholder="Enter your response..."
+                                {{ $question->question_text === 'Candidate name:' ? 'readonly' : '' }}
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm {{ $question->question_text === 'Candidate name:' ? 'bg-gray-50 dark:bg-gray-600' : '' }}">
+                        @endif
+                        
+                        @error('question_' . $question->id)
+                            <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                        
+                        @if($question->description)
+                            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ $question->description }}</p>
+                        @endif
+                    </div>
+                @endforeach
+            @else
+                <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-6 text-center">
+                    <h4 class="text-lg font-medium text-yellow-800 dark:text-yellow-300 mb-2">No Intake Questions Available</h4>
+                    <p class="text-sm text-yellow-600 dark:text-yellow-400">No intake questions have been configured. You can proceed directly to generation.</p>
                 </div>
-            @endforeach
+            @endif
         </div>
 
         <!-- Progress Indicator -->
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-            <div class="flex items-center justify-between text-sm text-gray-600">
-                <span>Step 2 of 4: Intake Questions</span>
-                <span>{{ $intakeQuestions->where('required', true)->count() }} required questions</span>
+        <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+            <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
+                <span>Step 3 of 4: Intake Questions</span>
+                <span class="text-green-600 dark:text-green-400 font-medium">
+                    @if($intakeQuestions && $intakeQuestions->count() > 0)
+                        Optional - {{ $intakeQuestions->where('required', true)->count() }} suggested questions
+                    @else
+                        Optional - No questions configured
+                    @endif
+                </span>
             </div>
-            <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
-                <div class="bg-blue-600 h-2 rounded-full" style="width: 50%"></div>
+            <div class="mt-2 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div class="bg-blue-600 h-2 rounded-full" style="width: 75%"></div>
             </div>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex justify-between items-center pt-6 border-t border-gray-200">
-            <a href="{{ route('profiles.create', ['step' => 'candidate']) }}" 
-               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
+        <div class="flex justify-between items-center pt-6 border-t border-gray-200 dark:border-gray-600">
+            <a href="{{ route('profiles.create', ['step' => 'documents', 'profile_id' => $profile->id]) }}" 
+               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
-                Back to Candidate Selection
+                Back to Documents
             </a>
             
             <div class="flex space-x-3">
-                <button type="button" onclick="saveDraft()" 
-                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
-                    Save Draft
+                <button type="submit" name="skip_intake" value="1"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
+                    Skip to Generation
                 </button>
                 <button type="submit" 
                         class="flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200">
-                    Continue to Documents
+                    Continue to Generation
                     <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>

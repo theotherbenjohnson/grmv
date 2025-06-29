@@ -1,5 +1,5 @@
 <div class="p-6">
-    <h3 class="text-xl font-semibold text-gray-900 mb-6">Step 3: Document Upload</h3>
+    <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Step 2: Document Upload</h3>
     
     <form action="{{ route('profiles.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
@@ -7,7 +7,7 @@
         <input type="hidden" name="profile_id" value="{{ $profile->id }}">
         
         <!-- Profile Context -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4 mb-6">
             <div class="flex items-start">
                 <div class="flex-shrink-0">
                     <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
@@ -15,9 +15,10 @@
                     </svg>
                 </div>
                 <div class="ml-3">
-                    <h4 class="text-sm font-medium text-blue-900">Upload Supporting Documents</h4>
-                    <p class="mt-1 text-sm text-blue-700">
-                        Upload LinkedIn PDF and resume to enhance profile generation with AI-powered content extraction.
+                    <h4 class="text-sm font-medium text-blue-900 dark:text-blue-300">📄 Optional Document Upload</h4>
+                    <p class="mt-1 text-sm text-blue-700 dark:text-blue-400">
+                        Upload LinkedIn PDF and resume to enhance profile generation with AI-powered content extraction. 
+                        <span class="font-medium">This step is optional</span> - you can skip and proceed with intake questions only.
                     </p>
                 </div>
             </div>
@@ -26,13 +27,13 @@
         <!-- Upload Options -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- LinkedIn PDF Upload -->
-            <div class="bg-white border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-400 transition-colors">
+            <div class="bg-white dark:bg-gray-700 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
                 <div class="text-center">
                     <svg class="mx-auto h-12 w-12 text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                    <h4 class="text-lg font-medium text-gray-900 mb-2">LinkedIn Profile</h4>
-                    <p class="text-sm text-gray-600 mb-4">Upload a PDF export of the LinkedIn profile for enhanced data extraction.</p>
+                    <h4 class="text-lg font-medium text-gray-900 dark:text-white mb-2">LinkedIn Profile</h4>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Upload a PDF export of the LinkedIn profile for enhanced data extraction.</p>
                     
                     <input type="file" id="linkedin_pdf" name="linkedin_pdf" accept=".pdf" class="hidden" onchange="handleFileSelect(this, 'linkedin')">
                     <label for="linkedin_pdf" class="cursor-pointer inline-flex items-center px-4 py-2 border border-blue-300 text-sm font-medium rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 focus:ring-4 focus:ring-blue-200">
@@ -63,13 +64,13 @@
             </div>
 
             <!-- Resume Upload -->
-            <div class="bg-white border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-400 transition-colors">
+            <div class="bg-white dark:bg-gray-700 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
                 <div class="text-center">
                     <svg class="mx-auto h-12 w-12 text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                    <h4 class="text-lg font-medium text-gray-900 mb-2">Resume / CV</h4>
-                    <p class="text-sm text-gray-600 mb-4">Upload the candidate's current resume for comprehensive data extraction.</p>
+                    <h4 class="text-lg font-medium text-gray-900 dark:text-white mb-2">Resume / CV</h4>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Upload the candidate's current resume for comprehensive data extraction.</p>
                     
                     <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" class="hidden" onchange="handleFileSelect(this, 'resume')">
                     <label for="resume" class="cursor-pointer inline-flex items-center px-4 py-2 border border-green-300 text-sm font-medium rounded-lg text-green-700 bg-green-50 hover:bg-green-100 focus:ring-4 focus:ring-green-200">
@@ -99,21 +100,23 @@
                 </div>
             </div>
 
-            <!-- Start Blank Option -->
-            <div class="bg-white border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-purple-400 transition-colors">
+            <!-- Skip Documents Option -->
+            <div class="bg-white dark:bg-gray-700 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 hover:border-purple-400 dark:hover:border-purple-500 transition-colors">
                 <div class="text-center">
                     <svg class="mx-auto h-12 w-12 text-purple-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C20.168 18.477 18.582 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                     </svg>
-                    <h4 class="text-lg font-medium text-gray-900 mb-2">Start Blank</h4>
-                    <p class="text-sm text-gray-600 mb-4">Create a profile using only the intake call information without document upload.</p>
+                    <h4 class="text-lg font-medium text-gray-900 dark:text-white mb-2">Skip Documents</h4>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Proceed directly to intake questions without uploading documents.</p>
                     
-                    <label class="cursor-pointer inline-flex items-center px-4 py-2 border border-purple-300 text-sm font-medium rounded-lg text-purple-700 bg-purple-50 hover:bg-purple-100">
-                        <input type="checkbox" id="start_blank" name="start_blank" class="mr-2 rounded border-purple-300 text-purple-600 focus:ring-purple-500">
-                        Use Intake Data Only
-                    </label>
+                    <button type="submit" name="skip_documents" value="1" class="cursor-pointer inline-flex items-center px-4 py-2 border border-purple-300 text-sm font-medium rounded-lg text-purple-700 bg-purple-50 hover:bg-purple-100 dark:border-purple-600 dark:text-purple-300 dark:bg-purple-900/20 dark:hover:bg-purple-900/30">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                        Skip to Intake Questions
+                    </button>
                     
-                    <p class="text-xs text-gray-500 mt-2">Generate from intake responses</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Documents can be added later</p>
                 </div>
             </div>
         </div>
@@ -144,34 +147,34 @@
         @endif
 
         <!-- Progress Indicator -->
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-            <div class="flex items-center justify-between text-sm text-gray-600">
-                <span>Step 3 of 4: Document Upload</span>
-                <span>Optional but recommended for best results</span>
+        <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+            <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
+                <span>Step 2 of 4: Document Upload</span>
+                <span class="text-green-600 dark:text-green-400 font-medium">Optional - Skip if no documents available</span>
             </div>
-            <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
-                <div class="bg-blue-600 h-2 rounded-full" style="width: 75%"></div>
+            <div class="mt-2 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div class="bg-blue-600 h-2 rounded-full" style="width: 50%"></div>
             </div>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex justify-between items-center pt-6 border-t border-gray-200">
-            <a href="{{ route('profiles.create', ['step' => 'intake', 'profile_id' => $profile->id]) }}" 
-               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
+        <div class="flex justify-between items-center pt-6 border-t border-gray-200 dark:border-gray-600">
+            <a href="{{ route('profiles.create', ['step' => 'candidate', 'profile_id' => $profile->id]) }}" 
+               class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
-                Back to Intake Questions
+                Back to Candidate Selection
             </a>
             
             <div class="flex space-x-3">
-                <button type="button" onclick="skipToGeneration()" 
-                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
-                    Skip Documents
+                <button type="submit" name="skip_documents" value="1"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
+                    Skip to Intake Questions
                 </button>
                 <button type="submit" 
                         class="flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200">
-                    Continue to Generation
+                    Continue to Intake Questions
                     <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>

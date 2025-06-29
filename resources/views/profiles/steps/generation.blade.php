@@ -1,14 +1,14 @@
 <div class="p-6">
-    <h3 class="text-xl font-semibold text-gray-900 mb-6">Step 4: Profile Generation & Review</h3>
+    <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Step 4: Profile Generation & Review</h3>
     
     <!-- Profile Header -->
-    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-6 mb-6">
         <div class="flex items-start justify-between">
             <div>
-                <h4 class="text-lg font-medium text-blue-900">{{ $profile->name }}</h4>
-                <p class="text-sm text-blue-700 mt-1">
+                <h4 class="text-lg font-medium text-blue-900 dark:text-blue-300">{{ $profile->name }}</h4>
+                <p class="text-sm text-blue-700 dark:text-blue-400 mt-1">
                     {{ $profile->candidate->first_name }} {{ $profile->candidate->last_name }} • 
-                    {{ ucfirst($profile->template_type) }} Template
+                    Comprehensive Profile
                 </p>
                 <div class="flex items-center mt-2 space-x-4">
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
@@ -64,9 +64,7 @@
     <!-- Profile Sections -->
     <div class="space-y-6">
         @php
-            $profileSections = $profile->template_type === 'brief' 
-                ? \App\Models\ProfileSection::brief()->ordered()->get()
-                : \App\Models\ProfileSection::detailed()->ordered()->get();
+            $profileSections = \App\Models\ProfileSection::forTemplate('comprehensive')->ordered()->get();
         @endphp
 
         @foreach($profileSections as $section)
@@ -162,29 +160,29 @@
     </div>
 
     <!-- Progress Indicator -->
-    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-6">
-        <div class="flex items-center justify-between text-sm text-gray-600">
+    <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 mt-6">
+        <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
             <span>Step 4 of 4: Profile Generation Complete</span>
-            <span>{{ $profile->sectionContents()->count() }}/{{ $profileSections->count() }} sections generated</span>
+            <span class="text-green-600 dark:text-green-400 font-medium">{{ $profile->sectionContents()->count() }}/{{ $profileSections->count() }} sections generated</span>
         </div>
-        <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
+        <div class="mt-2 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
             <div class="bg-green-600 h-2 rounded-full" style="width: {{ $profileSections->count() > 0 ? ($profile->sectionContents()->count() / $profileSections->count()) * 100 : 0 }}%"></div>
         </div>
     </div>
 
     <!-- Action Buttons -->
-    <div class="flex justify-between items-center pt-6 border-t border-gray-200 mt-6">
-        <a href="{{ route('profiles.create', ['step' => 'documents', 'profile_id' => $profile->id]) }}" 
-           class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
+    <div class="flex justify-between items-center pt-6 border-t border-gray-200 dark:border-gray-600 mt-6">
+        <a href="{{ route('profiles.create', ['step' => 'intake', 'profile_id' => $profile->id]) }}" 
+           class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
             </svg>
-            Back to Documents
+            Back to Intake Questions
         </a>
         
         <div class="flex space-x-3">
             <a href="{{ route('profiles.show', $profile->id) }}" 
-               class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-200">
+               class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
                 Preview Profile
             </a>
             <button onclick="finalizeProfile()" 

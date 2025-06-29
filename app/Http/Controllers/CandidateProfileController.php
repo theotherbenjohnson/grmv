@@ -57,7 +57,33 @@ class CandidateProfileController extends Controller
             $candidate = Candidate::findOrFail($candidateId);
         }
         
-        return view('profiles.create', compact('candidates', 'step', 'candidate', 'profile'));
+        // Load additional data based on step
+        $intakeQuestions = null;
+        $existingResponses = null;
+        $existingDocuments = null;
+        
+        if ($step === 'intake' && $profile) {
+            $intakeQuestions = IntakeQuestion::active()->ordered()->get();
+            $existingResponses = ProfileIntakeResponse::where('profile_id', $profile->id)
+                ->get()
+                ->keyBy('intake_question_id');
+        }
+        
+        if (in_array($step, ['documents', 'generation']) && $profile) {
+            $existingDocuments = Document::where('candidate_id', $profile->candidate_id)
+                ->orderBy('created_at', 'desc')
+                ->get();
+        }
+        
+        return view('profiles.create', compact(
+            'candidates', 
+            'step', 
+            'candidate', 
+            'profile', 
+            'intakeQuestions', 
+            'existingResponses', 
+            'existingDocuments'
+        ));
     }
 
     /**
@@ -70,12 +96,12 @@ class CandidateProfileController extends Controller
         switch ($step) {
             case 'candidate':
                 return $this->handleCandidateStep($request);
-            case 'intake':
-                return $this->handleIntakeStep($request);
             case 'documents':
                 return $this->handleDocumentsStep($request);
-            case 'generate':
-                return $this->handleGenerateStep($request);
+            case 'intake':
+                return $this->handleIntakeStep($request);
+            case 'generation':
+                return $this->handleGenerationStep($request);
             default:
                 return $this->handleCandidateStep($request);
         }
@@ -88,7 +114,7 @@ class CandidateProfileController extends Controller
     {
         $request->validate([
             'candidate_id' => 'required|exists:candidates,id',
-            'template_type' => 'required|in:brief,detailed',
+            'template_type' => 'required|in:comprehensive',
             'name' => 'required|string|max:255',
         ]);
         
@@ -104,8 +130,8 @@ class CandidateProfileController extends Controller
         ]);
         
         return redirect()
-            ->route('profiles.create', ['step' => 'intake', 'profile_id' => $profile->id])
-            ->with('success', 'Profile started! Now let\'s complete the intake questions.');
+            ->route('profiles.create', ['step' => 'documents', 'profile_id' => $profile->id])
+            ->with('success', 'Profile started! Now let\'s upload any relevant documents.');
     }
     
     /**
@@ -115,10 +141,17 @@ class CandidateProfileController extends Controller
     {
         $profile = Profile::findOrFail($request->profile_id);
         
+        // Check if user wants to skip this step
+        if ($request->has('skip_intake')) {
+            return redirect()
+                ->route('profiles.create', ['step' => 'generation', 'profile_id' => $profile->id])
+                ->with('success', 'Skipped intake questions. Ready to generate profile with available data.');
+        }
+        
         // Get all active intake questions
         $intakeQuestions = IntakeQuestion::active()->get();
         
-        // Validate that all required questions are answered
+        // Validate that all required questions are answered (but only if not skipping)
         $validationRules = [];
         foreach ($intakeQuestions as $question) {
             if ($question->isRequired()) {
@@ -127,6 +160,8 @@ class CandidateProfileController extends Controller
         }
         
         $request->validate($validationRules);
+        
+        $answeredCount = 0;
         
         // Save responses to the database
         foreach ($intakeQuestions as $question) {
@@ -142,12 +177,17 @@ class CandidateProfileController extends Controller
                         'response' => $responseValue,
                     ]
                 );
+                $answeredCount++;
             }
         }
         
+        $message = $answeredCount > 0 
+            ? "Intake questions saved! Ready to generate your comprehensive profile."
+            : "No intake responses provided. Ready to generate profile with available data.";
+        
         return redirect()
-            ->route('profiles.create', ['step' => 'documents', 'profile_id' => $profile->id])
-            ->with('success', 'Intake questions saved! Now let\'s upload any documents.');
+            ->route('profiles.create', ['step' => 'generation', 'profile_id' => $profile->id])
+            ->with('success', $message);
     }
     
     /**
@@ -157,25 +197,40 @@ class CandidateProfileController extends Controller
     {
         $profile = Profile::findOrFail($request->profile_id);
         
+        // Check if user wants to skip this step
+        if ($request->has('skip_documents')) {
+            return redirect()
+                ->route('profiles.create', ['step' => 'intake', 'profile_id' => $profile->id])
+                ->with('success', 'Skipped document upload. Let\'s continue with intake questions.');
+        }
+        
         // Validate file uploads
         $request->validate([
             'linkedin_pdf' => 'nullable|file|mimes:pdf|max:10240', // 10MB max
             'resume' => 'nullable|file|mimes:pdf,doc,docx|max:10240', // 10MB max
         ]);
         
+        $uploadedCount = 0;
+        
         // Handle LinkedIn PDF upload
         if ($request->hasFile('linkedin_pdf')) {
             $this->storeDocument($request->file('linkedin_pdf'), $profile, 'linkedin');
+            $uploadedCount++;
         }
         
         // Handle Resume upload
         if ($request->hasFile('resume')) {
             $this->storeDocument($request->file('resume'), $profile, 'resume');
+            $uploadedCount++;
         }
         
+        $message = $uploadedCount > 0 
+            ? "Documents uploaded successfully! Now let's continue with intake questions."
+            : "No documents uploaded. Let's continue with intake questions.";
+        
         return redirect()
-            ->route('profiles.create', ['step' => 'generation', 'profile_id' => $profile->id])
-            ->with('success', 'Documents uploaded successfully! Ready to generate profile.');
+            ->route('profiles.create', ['step' => 'intake', 'profile_id' => $profile->id])
+            ->with('success', $message);
     }
     
     /**
@@ -211,7 +266,7 @@ class CandidateProfileController extends Controller
     /**
      * Handle profile generation step.
      */
-    private function handleGenerateStep(Request $request): RedirectResponse
+    private function handleGenerationStep(Request $request): RedirectResponse
     {
         $profile = Profile::findOrFail($request->profile_id);
         
@@ -243,22 +298,18 @@ class CandidateProfileController extends Controller
      */
     private function getDefaultContent(string $templateType): array
     {
-        $briefContent = [
+        // Comprehensive profile includes all sections
+        return [
             'personal_summary' => '',
             'key_skills' => '',
             'experience_highlights' => '',
             'education' => '',
             'contact_preferences' => '',
-        ];
-        
-        $detailedContent = array_merge($briefContent, [
             'career_objectives' => '',
             'achievements' => '',
             'certifications' => '',
             'additional_information' => '',
-        ]);
-        
-        return $templateType === 'brief' ? $briefContent : $detailedContent;
+        ];
     }
     
     /**
@@ -365,13 +416,11 @@ class CandidateProfileController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'template_type' => 'required|in:brief,detailed',
+            'template_type' => 'required|in:comprehensive',
         ]);
 
         $content = [];
-        $templateFields = $profile->template_type === 'brief' 
-            ? ['personal_summary', 'key_skills', 'experience_highlights', 'education', 'contact_preferences']
-            : ['personal_summary', 'key_skills', 'experience_highlights', 'education', 'contact_preferences', 'career_objectives', 'achievements', 'certifications', 'additional_information'];
+        $templateFields = ['personal_summary', 'key_skills', 'experience_highlights', 'education', 'contact_preferences', 'career_objectives', 'achievements', 'certifications', 'additional_information'];
 
         foreach ($templateFields as $field) {
             $content[$field] = $request->input($field, '');
@@ -430,10 +479,10 @@ class CandidateProfileController extends Controller
                 ]);
             }
             
-            // Generate profile sections
-            $profileSections = $profile->template_type === 'brief' 
-                ? ProfileSection::brief()->ordered()->get()
-                : ProfileSection::detailed()->ordered()->get();
+            // Generate profile sections - use all comprehensive sections
+            $profileSections = ProfileSection::forTemplate('comprehensive')
+                ->ordered()
+                ->get();
                 
             foreach ($profileSections as $section) {
                 $this->generateSectionContent($profile, $section);
