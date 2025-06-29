@@ -273,12 +273,12 @@ class IntakeCall extends Model
     public function getStatusColor(): string
     {
         return match($this->status) {
-            'not_started' => 'bg-gray-100 text-gray-800',
-            'in_progress' => 'bg-blue-100 text-blue-800',
-            'paused' => 'bg-yellow-100 text-yellow-800',
-            'completed' => 'bg-green-100 text-green-800',
-            'cancelled' => 'bg-red-100 text-red-800',
-            default => 'bg-gray-100 text-gray-800',
+            'not_started' => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+            'in_progress' => 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+            'paused' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+            'completed' => 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+            'cancelled' => 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+            default => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
         };
     }
 
