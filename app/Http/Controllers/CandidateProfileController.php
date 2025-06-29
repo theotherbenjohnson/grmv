@@ -451,31 +451,6 @@ class CandidateProfileController extends Controller
     public function generateProfile(Profile $profile)
     {
         try {
-            // Process documents if available
-            $documents = $profile->sourceDocuments()->get();
-            
-            foreach ($documents as $document) {
-                // Extract content from document using OpenAI
-                $openAIService = app(OpenAIProfileService::class);
-                
-                $extraction = $openAIService->extractDocumentContent(
-                    storage_path('app/public/' . $document->file_path),
-                    $document->type
-                );
-                
-                // Store extraction results
-                DocumentExtraction::create([
-                    'document_id' => $document->id,
-                    'profile_id' => $profile->id,
-                    'extraction_type' => 'document_parsing',
-                    'extracted_content' => $extraction['content'],
-                    'ai_model_used' => $extraction['model'],
-                    'tokens_used' => $extraction['tokens_used'],
-                    'cost_cents' => $extraction['cost_cents'],
-                    'processing_time_ms' => $extraction['processing_time_ms'],
-                ]);
-            }
-            
             // Generate profile sections - use all comprehensive sections
             $profileSections = ProfileSection::forTemplate('comprehensive')
                 ->ordered()
@@ -541,8 +516,7 @@ class CandidateProfileController extends Controller
                 ],
                 [
                     'content' => $request->content,
-                    'edited_by' => Auth::id(),
-                    'edit_count' => DB::raw('edit_count + 1'),
+                    'is_manually_edited' => true,
                 ]
             );
             
@@ -588,48 +562,105 @@ class CandidateProfileController extends Controller
      */
     private function generateSectionContent(Profile $profile, ProfileSection $section)
     {
-        $openAIService = app(OpenAIProfileService::class);
-        
-        // Gather context data
-        $contextData = [
-            'intake_responses' => $profile->intakeResponses()
-                ->with('intakeQuestion')
-                ->get()
-                ->mapWithKeys(function ($response) {
-                    return [$response->intakeQuestion->question_text => $response->response];
-                })
-                ->toArray(),
-            'extracted_documents' => $profile->documentExtractions()
-                ->get()
-                ->pluck('extracted_content')
-                ->toArray(),
+        try {
+            $openAIService = app(OpenAIProfileService::class);
+            
+            // Use the service's regenerateSection method which handles everything
+            $result = $openAIService->regenerateSection($profile, $section);
+            
+            // The regenerateSection method returns the ProfileSectionContent model
+            // and handles saving to the database, so we don't need to do anything else
+            
+        } catch (\Exception $e) {
+            Log::warning('Section generation failed, using fallback', [
+                'profile_id' => $profile->id,
+                'section_id' => $section->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            // Generate fallback content
+            $contextData = $this->getBasicContextData($profile);
+            $content = $this->getFallbackContent($section, $contextData);
+            
+            // Store the fallback content manually since the service failed
+            ProfileSectionContent::updateOrCreate(
+                [
+                    'profile_id' => $profile->id,
+                    'profile_section_id' => $section->id,
+                ],
+                [
+                    'content' => $content,
+                    'ai_generated_content' => $content,
+                    'last_generated_at' => now(),
+                    'generation_metadata' => [
+                        'ai_model' => 'fallback',
+                        'tokens_used' => 0,
+                        'cost' => 0,
+                        'processing_time_ms' => 0,
+                        'generated_by' => Auth::id(),
+                    ],
+                ]
+            );
+        }
+    }
+    
+    /**
+     * Get basic context data for fallback generation
+     */
+    private function getBasicContextData(Profile $profile): array
+    {
+        return [
             'candidate' => [
                 'name' => $profile->candidate->first_name . ' ' . $profile->candidate->last_name,
                 'email' => $profile->candidate->email,
                 'phone' => $profile->candidate->phone,
             ],
         ];
+    }
+    
+    /**
+     * Get fallback content when AI generation fails
+     */
+    private function getFallbackContent(ProfileSection $section, array $contextData): string
+    {
+        $candidateName = $contextData['candidate']['name'] ?? 'Candidate';
         
-        // Generate content using OpenAI
-        $generation = $openAIService->generateSectionContent(
-            $section->ai_prompt_template,
-            $contextData
-        );
-        
-        // Store the generated content
-        ProfileSectionContent::updateOrCreate(
-            [
-                'profile_id' => $profile->id,
-                'profile_section_id' => $section->id,
-            ],
-            [
-                'content' => $generation['content'],
-                'ai_model_used' => $generation['model'],
-                'tokens_used' => $generation['tokens_used'],
-                'cost_cents' => $generation['cost_cents'],
-                'processing_time_ms' => $generation['processing_time_ms'],
-                'generated_by' => Auth::id(),
-            ]
-        );
+        return match($section->key) {
+            'personal_summary' => "Professional summary for {$candidateName}. [To be completed based on candidate interview and document review]",
+            'key_skills' => "Key skills and expertise for {$candidateName}. [To be detailed based on experience and qualifications]",
+            'experience_highlights' => "Notable experience and achievements for {$candidateName}. [To be expanded with specific examples]",
+            'education' => "Educational background for {$candidateName}. [To be completed with degrees and certifications]",
+            'contact_preferences' => "Contact information and availability preferences for {$candidateName}.",
+            'career_objectives' => "Career goals and objectives for {$candidateName}. [To be detailed based on candidate discussion]",
+            'achievements' => "Key achievements and recognition for {$candidateName}. [To be specified with measurable results]",
+            'certifications' => "Professional certifications and licenses for {$candidateName}. [To be listed with current status]",
+            'additional_information' => "Additional relevant information for {$candidateName}. [To be added as needed]",
+            default => "Content for {$section->title} section. [To be completed]"
+        };
+    }
+    
+    /**
+     * Get the color for a template type.
+     */
+    public static function getTemplateColor(string $templateType): string
+    {
+        return match($templateType) {
+            'comprehensive' => 'blue',
+            'brief' => 'green', 
+            'detailed' => 'purple',
+            default => 'gray'
+        };
+    }
+    
+    /**
+     * Get the available template options.
+     */
+    public static function getTemplateOptions(): array
+    {
+        return [
+            'comprehensive' => 'Comprehensive Profile',
+            'brief' => 'Brief Profile',
+            'detailed' => 'Detailed Profile'
+        ];
     }
 } 

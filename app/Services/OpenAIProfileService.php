@@ -125,13 +125,13 @@ class OpenAIProfileService
         
         $content = $this->generateSectionContent($section, $intakeResponses, $documentData);
         
-        // Update the section content
-        $sectionContent = ProfileSectionContent::where('profile_id', $profile->id)
-            ->where('profile_section_id', $section->id)
-            ->first();
-            
-        if ($sectionContent) {
-            $sectionContent->update([
+        // Update or create the section content
+        ProfileSectionContent::updateOrCreate(
+            [
+                'profile_id' => $profile->id,
+                'profile_section_id' => $section->id,
+            ],
+            [
                 'content' => $content,
                 'ai_generated_content' => $content,
                 'is_manually_edited' => false,
@@ -141,8 +141,8 @@ class OpenAIProfileService
                     'regenerated_at' => now()->toISOString(),
                     'sources' => ['intake', 'documents']
                 ]
-            ]);
-        }
+            ]
+        );
         
         return $content;
     }

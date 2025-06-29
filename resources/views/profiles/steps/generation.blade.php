@@ -76,7 +76,7 @@
                 <div class="px-6 py-4 border-b border-gray-200">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h5 class="text-lg font-medium text-gray-900">{{ $section->name }}</h5>
+                            <h5 class="text-lg font-medium text-gray-900">{{ $section->title }}</h5>
                             <p class="text-sm text-gray-500 mt-1">{{ $section->description }}</p>
                         </div>
                         <div class="flex items-center space-x-2">
@@ -84,9 +84,9 @@
                                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                     Generated
                                 </span>
-                                @if($sectionContent->edit_count > 0)
+                                @if($sectionContent->is_manually_edited)
                                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                        Edited {{ $sectionContent->edit_count }}x
+                                        Manually Edited
                                     </span>
                                 @endif
                             @else
@@ -124,7 +124,7 @@
                         <div id="edit_{{ $section->id }}" class="hidden">
                             <textarea 
                                 class="w-full h-40 px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm"
-                                placeholder="Enter content for {{ $section->name }}..."
+                                placeholder="Enter content for {{ $section->title }}..."
                             >{{ $sectionContent->content }}</textarea>
                             <div class="flex justify-end space-x-2 mt-4">
                                 <button onclick="cancelEdit({{ $section->id }})" 
