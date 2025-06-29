@@ -38,9 +38,11 @@ return [
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'organization' => env('OPENAI_ORGANIZATION'),
-        'default_model' => env('OPENAI_DEFAULT_MODEL', 'gpt-4'),
-        'max_tokens' => env('OPENAI_MAX_TOKENS', 2000),
+        'model' => env('OPENAI_MODEL', 'gpt-4.1'),
+        'fallback_model' => env('OPENAI_FALLBACK_MODEL', 'gpt-4-turbo'),
+        'max_tokens' => env('OPENAI_MAX_TOKENS', 4000),
         'temperature' => env('OPENAI_TEMPERATURE', 0.3),
+        'timeout' => env('OPENAI_TIMEOUT', 120),
     ],
 
 ];

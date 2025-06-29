@@ -16,11 +16,13 @@ class OpenAIProfileService
 {
     private string $apiKey;
     private string $baseUrl;
+    private string $model;
     
     public function __construct()
     {
         $this->apiKey = config('services.openai.api_key');
         $this->baseUrl = 'https://api.openai.com/v1';
+        $this->model = config('services.openai.model', 'gpt-4.1');
     }
     
     /**
@@ -40,7 +42,7 @@ class OpenAIProfileService
                 'document_id' => $document->id,
                 'extraction_type' => 'structured_data',
                 'extracted_data' => $extractedData,
-                'ai_model_used' => 'gpt-4',
+                'ai_model_used' => $this->model,
                 'processed_at' => now(),
             ]);
             
@@ -92,7 +94,7 @@ class OpenAIProfileService
                         'is_manually_edited' => false,
                         'last_generated_at' => now(),
                         'generation_metadata' => [
-                            'model' => 'gpt-4',
+                            'model' => $this->model,
                             'generated_at' => now()->toISOString(),
                             'sources' => ['intake', 'documents']
                         ]
@@ -135,7 +137,7 @@ class OpenAIProfileService
                 'is_manually_edited' => false,
                 'last_generated_at' => now(),
                 'generation_metadata' => [
-                    'model' => 'gpt-4',
+                    'model' => $this->model,
                     'regenerated_at' => now()->toISOString(),
                     'sources' => ['intake', 'documents']
                 ]
@@ -173,7 +175,7 @@ class OpenAIProfileService
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Content-Type' => 'application/json',
         ])->post($this->baseUrl . '/chat/completions', [
-            'model' => 'gpt-4',
+            'model' => $this->model,
             'messages' => [
                 [
                     'role' => 'system',
@@ -209,7 +211,7 @@ class OpenAIProfileService
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Content-Type' => 'application/json',
         ])->post($this->baseUrl . '/chat/completions', [
-            'model' => 'gpt-4',
+            'model' => $this->model,
             'messages' => [
                 [
                     'role' => 'system',
