@@ -23,9 +23,9 @@ class IntakeCoachingService
     /**
      * Generate AI coaching tips for a specific question and candidate.
      */
-    public function generateCoachingTips(IntakeQuestion $question, Candidate $candidate): array
+    public function generateCoachingTips(IntakeQuestion $question, Candidate $candidate, ?\App\Models\Profile $profile): array
     {
-        $prompt = $this->buildCoachingPrompt($question, $candidate);
+        $prompt = $this->buildCoachingPrompt($question, $candidate, $profile);
         
         try {
             $response = Http::withHeaders([
@@ -57,6 +57,7 @@ class IntakeCoachingService
             Log::error('AI coaching generation failed', [
                 'question_id' => $question->id,
                 'candidate_id' => $candidate->id,
+                'profile_id' => $profile?->id,
                 'error' => $e->getMessage()
             ]);
             
@@ -67,50 +68,55 @@ class IntakeCoachingService
     /**
      * Build the coaching prompt for AI.
      */
-    private function buildCoachingPrompt(IntakeQuestion $question, Candidate $candidate): string
+    private function buildCoachingPrompt(IntakeQuestion $question, Candidate $candidate, ?\App\Models\Profile $profile): string
     {
         $candidateContext = $this->getCandidateContext($candidate);
-        
-        return "You are coaching a legal recruiter during an intake call. Provide specific tips for asking this question:
+        $profileContext = $this->getProfileContext($profile);
 
-**Question**: {$question->question}
-**Question Type**: {$question->type}
-**Purpose**: {$question->description}
+        $prompt = "You are coaching a legal recruiter during an intake call. Provide specific, actionable tips for asking the following question, keeping the candidate's profile in mind.
+
+**Current Question**:
+\"{$question->question_text}\"
+_Purpose: {$question->description}_
 
 **Candidate Context**:
-- Name: {$candidateContext['name']}
-- Location: {$candidateContext['location']}
-- Current Status: {$candidateContext['status']}
-- Industry: Legal recruitment
+- **Name**: {$candidateContext['name']}
+- **Location**: {$candidateContext['location']}
+- **Status**: {$candidateContext['status']}
 
-Please provide coaching in this exact JSON format:
+**Candidate Profile Summary**:
+{$profileContext}
+
+Your task is to generate coaching that helps the recruiter:
+1.  Tailor the question to the candidate's specific background.
+2.  Anticipate likely answers based on their profile.
+3.  Probe for deeper insights relevant to their experience.
+
+Please provide coaching in this exact JSON format, ensuring all keys are present, even if the content is an empty array []:
 {
     \"conversation_starters\": [
-        \"Opening line 1\",
-        \"Opening line 2\",
-        \"Opening line 3\"
+        \"Given your background in [specific area from profile], how does that influence your thoughts on this?\",
+        \"Your profile mentions [specific achievement]. Can you tell me how that relates to this question?\"
     ],
     \"follow_up_questions\": [
-        \"Follow-up question 1\",
-        \"Follow-up question 2\",
-        \"Follow-up question 3\"
+        \"You mentioned [detail from profile]. How did that experience shape your approach to...?\",
+        \"On your profile, it says [skill/experience]. Could you elaborate on that in the context of...?\"
     ],
     \"good_answers_include\": [
-        \"Sign of good answer 1\",
-        \"Sign of good answer 2\",
-        \"Sign of good answer 3\"
+        \"Connects their answer directly to their experience listed in the profile.\",
+        \"Provides specific examples that validate the claims in their profile summary.\",
+        \"Shows self-awareness about how their past experiences relate to the question.\"
     ],
     \"red_flags\": [
-        \"Red flag 1\",
-        \"Red flag 2\"
+        \"Answers that contradict information listed on their profile.\",
+        \"Inability to elaborate on key skills or achievements mentioned in their profile.\",
+        \"Generic answers that don't reflect their specialized experience.\"
     ],
-    \"example_scenarios\": [
-        \"Example scenario 1\",
-        \"Example scenario 2\"
-    ]
+    \"example_scenarios\": []
 }
 
-Focus on practical, actionable advice that helps the recruiter have a natural conversation while gathering the information needed.";
+Generate practical, actionable advice. The tips should be concise and easy to digest during a live call.";
+        return $prompt;
     }
 
     /**
@@ -235,6 +241,35 @@ Focus on practical, actionable advice that helps the recruiter have a natural co
             'status' => $candidate->status ?? 'new_lead',
             'summary' => $candidate->summary ?? 'No summary available'
         ];
+    }
+
+    /**
+     * Get profile context for coaching.
+     */
+    private function getProfileContext(?\App\Models\Profile $profile): string
+    {
+        if (!$profile) {
+            return "No profile has been generated for this candidate yet.";
+        }
+
+        $content = [];
+        $sectionsToInclude = ['personal_summary', 'key_skills', 'experience_highlights', 'career_objectives'];
+
+        foreach ($sectionsToInclude as $key) {
+            $sectionModel = \App\Models\ProfileSection::firstWhere('key', $key);
+            if ($sectionModel) {
+                $sectionContent = $profile->sections->firstWhere('profile_section_id', $sectionModel->id);
+                if ($sectionContent && !empty(trim($sectionContent->content))) {
+                    $content[] = "**" . ucfirst(str_replace('_', ' ', $key)) . "**:\n" . trim($sectionContent->content);
+                }
+            }
+        }
+
+        if (empty($content)) {
+            return "The candidate's profile has been started but key sections (Summary, Skills, Experience, Goals) have not been filled out yet.";
+        }
+
+        return implode("\n\n", $content);
     }
 
     /**

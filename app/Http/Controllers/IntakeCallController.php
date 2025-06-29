@@ -308,28 +308,35 @@ class IntakeCallController extends Controller
     public function getAITips(IntakeCall $call, IntakeQuestion $question): JsonResponse
     {
         try {
-            $tips = $this->coachingService->generateCoachingTips($question, $call->candidate);
-
-            // Track that AI tips were requested
-            $call->recordAITipUsed($question->key, 'tips_requested', 'Coaching tips generated');
+            // Ensure relations are loaded for the service
+            $call->load(['candidate', 'profile.sections']);
+            
+            $tips = $this->coachingService->generateCoachingTips($question, $call->candidate, $call->profile);
+            
+            // Log the usage of the AI tip feature
+            $call->increment('ai_tips_used');
+            
+            $history = $call->ai_coaching_history ?? [];
+            $history[] = [
+                'question_id' => $question->id,
+                'question_text' => $question->question_text,
+                'timestamp' => now()->toIso8601String(),
+            ];
+            $call->update(['ai_coaching_history' => $history]);
 
             return response()->json([
                 'success' => true,
                 'tips' => $tips,
-                'question' => $question,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Failed to generate AI tips', [
-                'call_id' => $call->id,
-                'question_id' => $question->id,
-                'error' => $e->getMessage()
             ]);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Unable to generate coaching tips at this time',
-                'fallback_tips' => $this->coachingService->getFallbackTips($question),
+        } catch (\Exception $e) {
+            Log::error('Failed to get AI coaching tips', [
+                'call_id' => $call->id,
+                'question_id' => $question->id,
+                'error' => $e->getMessage(),
             ]);
+
+            return response()->json(['success' => false, 'message' => 'Failed to retrieve AI coaching tips.'], 500);
         }
     }
 

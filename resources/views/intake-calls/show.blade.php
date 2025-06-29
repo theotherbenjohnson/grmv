@@ -119,7 +119,7 @@
             <div class="bg-purple-600 dark:bg-purple-700 px-6 py-4 text-white">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-semibold">AI Coaching Assistant</h2>
-                    <button id="get-ai-tips-btn" class="px-3 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded transition-colors">
+                    <button id="get-ai-tips-btn" class="px-3 py-2 bg-purple-500 hover:bg-purple-600 dark:bg-purple-400 dark:hover:bg-purple-500 text-white rounded transition-colors shadow-sm">
                         Get Tips
                     </button>
                 </div>
@@ -155,6 +155,16 @@
         let currentQuestionId = {{ $currentQuestion->id ?? 'null' }};
         
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('Intake Call JS loaded - Call ID:', callId, 'Question ID:', currentQuestionId);
+            
+            // Check CSRF token
+            const csrfToken = document.querySelector('meta[name="csrf-token"]');
+            if (!csrfToken) {
+                console.error('CSRF token not found');
+            } else {
+                console.log('CSRF token found');
+            }
+            
             // Initialize event listeners
             setupEventListeners();
         });
@@ -178,8 +188,12 @@
             });
             
             // Save response
-            document.getElementById('save-response-btn')?.addEventListener('click', function() {
+            document.getElementById('save-response-btn')?.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Save Response clicked');
+                
                 const response = document.getElementById('current-response').value;
+                console.log('Response to save:', response);
                 
                 fetch(`/intake-calls/${callId}/save-response`, {
                     method: 'POST',
@@ -192,11 +206,21 @@
                         response: response
                     })
                 })
-                .then(response => response.json())
+                .then(response => {
+                    console.log('Save response status:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('Save response data:', data);
                     if (data.success) {
                         showNotification('Response saved');
+                    } else {
+                        showNotification('Failed to save response', 'error');
                     }
+                })
+                .catch(error => {
+                    console.error('Save response error:', error);
+                    showNotification('Error saving response', 'error');
                 });
             });
             
@@ -224,24 +248,47 @@
             });
             
             // Get AI tips
-            document.getElementById('get-ai-tips-btn')?.addEventListener('click', function() {
-                if (!currentQuestionId) return;
+            document.getElementById('get-ai-tips-btn')?.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Get AI Tips clicked', { callId, currentQuestionId });
                 
+                if (!currentQuestionId) {
+                    console.error('No current question ID');
+                    showNotification('No question selected', 'error');
+                    return;
+                }
+                
+                console.log('Fetching AI tips...');
                 fetch(`/intake-calls/${callId}/ai-tips/${currentQuestionId}`)
-                .then(response => response.json())
+                .then(response => {
+                    console.log('AI tips response:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('AI tips data:', data);
                     if (data.success) {
                         displayAITips(data.tips);
+                        showNotification('AI tips loaded');
+                    } else {
+                        showNotification('Failed to load AI tips', 'error');
                     }
+                })
+                .catch(error => {
+                    console.error('AI tips error:', error);
+                    showNotification('Error loading AI tips', 'error');
                 });
             });
             
             // Question navigation
-            document.getElementById('next-question-btn')?.addEventListener('click', function() {
+            document.getElementById('next-question-btn')?.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Next button clicked');
                 navigateToQuestion('next');
             });
             
-            document.getElementById('previous-question-btn')?.addEventListener('click', function() {
+            document.getElementById('previous-question-btn')?.addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('Previous button clicked');
                 navigateToQuestion('previous');
             });
             
