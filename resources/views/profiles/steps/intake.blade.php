@@ -65,133 +65,86 @@
 
     <!-- Intake Questions Form (Initially Hidden) -->
     <div id="intakeFormSection" style="display: none;">
-        <form action="{{ route('profiles.store') }}" method="POST" class="space-y-6">
-            @csrf
-            <input type="hidden" name="step" value="intake">
-            <input type="hidden" name="profile_id" value="{{ $profile->id }}">
-            <input type="hidden" name="fill_intake" value="1">
-
-            <!-- Dynamic Intake Questions -->
-            <div class="space-y-6">
-                @if($intakeQuestions && $intakeQuestions->count() > 0)
-                    @foreach($intakeQuestions as $question)
-                        <div class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-6">
-                            <label for="question_{{ $question->id }}" class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
-                                {{ $question->question_text }}
-                                @if($question->isRequired())
-                                    <span class="text-red-500">*</span>
-                                @endif
-                            </label>
-                            
-                            @if($question->getInputType() === 'textarea')
-                                <textarea 
-                                    id="question_{{ $question->id }}" 
-                                    name="question_{{ $question->id }}" 
-                                    rows="4"
-                                    placeholder="Please provide details..."
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : ($question->question_text === 'Candidate name:' ? $profile->candidate->first_name . ' ' . $profile->candidate->last_name : '')) }}</textarea>
-                        
-                            @elseif($question->getInputType() === 'select')
-                                <select 
-                                    id="question_{{ $question->id }}" 
-                                    name="question_{{ $question->id }}"
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">
-                                    <option value="">Choose an option...</option>
-                                    @if($question->hasOptions())
-                                        @foreach($question->options as $option)
-                                            <option value="{{ $option }}" {{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : '') === $option ? 'selected' : '' }}>
-                                                {{ $option }}
-                                            </option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                        
-                            @else
-                                @php
-                                    $defaultValue = '';
-                                    if ($question->question_text === 'Candidate name:') {
-                                        $defaultValue = $profile->candidate->first_name . ' ' . $profile->candidate->last_name;
-                                    }
-                                    $currentValue = old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : $defaultValue);
-                                @endphp
-                                <input 
-                                    type="{{ $question->getInputType() }}" 
-                                    id="question_{{ $question->id }}" 
-                                    name="question_{{ $question->id }}" 
-                                    value="{{ $currentValue }}"
-                                    placeholder="Enter your response..."
-                                    {{ $question->question_text === 'Candidate name:' ? 'readonly' : '' }}
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm {{ $question->question_text === 'Candidate name:' ? 'bg-gray-50 dark:bg-gray-600' : '' }}">
-                            @endif
-                            
-                            @error('question_' . $question->id)
-                                <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                            @enderror
-                            
-                            @if($question->description)
-                                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ $question->description }}</p>
-                            @endif
-                            <!-- Get Tips Button & Tip Container -->
-                            <div class="mt-4">
-                                <button type="button" class="get-tip-btn px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 focus:ring-2 focus:ring-blue-400" id="get_tip_btn_{{ $question->id }}" onclick="getTipForQuestion({{ $question->id }})">
-                                    <svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                                    Get Tips
-                                </button>
-                                <div class="flex items-center space-x-2 mt-2" id="tip_spinner_{{ $question->id }}" style="display:none;">
-                                    <svg class="animate-spin h-5 w-5 text-blue-400" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                    <span class="text-blue-500 text-sm">Generating tip...</span>
-                                </div>
-                                <div class="text-sm text-blue-700 dark:text-blue-300 mt-2" id="tip_text_{{ $question->id }}" style="display:none;"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                @else
-                    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-6 text-center">
-                        <h4 class="text-lg font-medium text-yellow-800 dark:text-yellow-300 mb-2">No Intake Questions Available</h4>
-                        <p class="text-sm text-yellow-600 dark:text-yellow-400">No intake questions have been configured. You can proceed directly to generation.</p>
-                    </div>
-                @endif
-            </div>
-
-            <!-- Progress Indicator -->
-            <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
-                <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300">
-                    <span>Step 3 of 4: Intake Questions</span>
-                    <span class="text-green-600 dark:text-green-400 font-medium">
-                        @if($intakeQuestions && $intakeQuestions->count() > 0)
-                            Optional - {{ $intakeQuestions->count() }} questions available
-                        @else
-                            Optional - No questions configured
+        @php $questionIds = $intakeQuestions->pluck('id')->toArray(); @endphp
+        <div id="single-question-container">
+            @foreach($intakeQuestions as $index => $question)
+                <div class="single-question" id="single_question_{{ $question->id }}" style="display: {{ $index === 0 ? 'block' : 'none' }};">
+                    <label for="question_{{ $question->id }}" class="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+                        {{ $question->question_text }}
+                        @if($question->isRequired())
+                            <span class="text-red-500">*</span>
                         @endif
-                    </span>
+                    </label>
+                    @if($question->getInputType() === 'textarea')
+                        <textarea 
+                            id="question_{{ $question->id }}" 
+                            name="question_{{ $question->id }}" 
+                            rows="4"
+                            placeholder="Please provide details..."
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : ($question->question_text === 'Candidate name:' ? $profile->candidate->first_name . ' ' . $profile->candidate->last_name : '')) }}</textarea>
+                    @elseif($question->getInputType() === 'select')
+                        <select 
+                            id="question_{{ $question->id }}" 
+                            name="question_{{ $question->id }}"
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">
+                            <option value="">Choose an option...</option>
+                            @if($question->hasOptions())
+                                @foreach($question->options as $option)
+                                    <option value="{{ $option }}" {{ old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : '') === $option ? 'selected' : '' }}>
+                                        {{ $option }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                    @else
+                        @php
+                            $defaultValue = '';
+                            if ($question->question_text === 'Candidate name:') {
+                                $defaultValue = $profile->candidate->first_name . ' ' . $profile->candidate->last_name;
+                            }
+                            $currentValue = old('question_' . $question->id, ($existingResponses && isset($existingResponses[$question->id])) ? $existingResponses[$question->id]->response : $defaultValue);
+                        @endphp
+                        <input 
+                            type="{{ $question->getInputType() }}" 
+                            id="question_{{ $question->id }}" 
+                            name="question_{{ $question->id }}" 
+                            value="{{ $currentValue }}"
+                            placeholder="Enter your response..."
+                            {{ $question->question_text === 'Candidate name:' ? 'readonly' : '' }}
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm {{ $question->question_text === 'Candidate name:' ? 'bg-gray-50 dark:bg-gray-600' : '' }}">
+                    @endif
+                    @error('question_' . $question->id)
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                    @if($question->description)
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ $question->description }}</p>
+                    @endif
+                    <!-- Get Tips Button & Tip Container -->
+                    <div class="mt-4">
+                        <button type="button" class="get-tip-btn px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 focus:ring-2 focus:ring-blue-400" id="get_tip_btn_{{ $question->id }}" onclick="getTipForQuestion({{ $question->id }})">
+                            <svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                            Get Tips
+                        </button>
+                        <div class="flex items-center space-x-2 mt-2" id="tip_spinner_{{ $question->id }}" style="display:none;">
+                            <svg class="animate-spin h-5 w-5 text-blue-400" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-blue-500 text-sm">Generating tip...</span>
+                        </div>
+                        <div class="text-sm text-blue-700 dark:text-blue-300 mt-2" id="tip_text_{{ $question->id }}" style="display:none;"></div>
+                    </div>
+                    <div class="flex justify-end mt-6">
+                        <button type="button" class="save-next-btn px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 focus:ring-2 focus:ring-green-400" onclick="saveAndNext({{ $index }}, {{ count($questionIds) }}, @json($questionIds))">
+                            {{ $index === count($questionIds) - 1 ? 'Complete Intake & Continue' : 'Save Response & Next' }}
+                        </button>
+                    </div>
                 </div>
-                <div class="mt-2 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                    <div class="bg-blue-600 h-2 rounded-full" style="width: 75%"></div>
-                </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex justify-between items-center pt-6 border-t border-gray-200 dark:border-gray-600">
-                <button type="button" onclick="showOptions()" 
-                   class="flex items-center px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-4 focus:ring-gray-200">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                    </svg>
-                    Back to Options
-                </button>
-                
-                <button type="submit" 
-                        class="flex items-center px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200">
-                    Complete Intake & Continue
-                    <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                    </svg>
-                </button>
-            </div>
-        </form>
+            @endforeach
+        </div>
+        <input type="hidden" name="step" value="intake">
+        <input type="hidden" name="profile_id" value="{{ $profile->id }}">
+        <input type="hidden" name="fill_intake" value="1">
     </div>
 
     <!-- Back to Documents Link (shown when viewing options) -->
@@ -265,5 +218,21 @@ function getTipForQuestion(questionId) {
             document.getElementById('tip_text_' + questionId).textContent = 'Failed to load tip.';
             document.getElementById('tip_text_' + questionId).style.display = 'block';
         });
+}
+
+function saveAndNext(currentIndex, totalQuestions, questionIds) {
+    const currentId = questionIds[currentIndex];
+    const input = document.getElementById('question_' + currentId);
+    // Optionally, validate input here
+    // Hide current question
+    document.getElementById('single_question_' + currentId).style.display = 'none';
+    if (currentIndex + 1 < totalQuestions) {
+        // Show next question
+        const nextId = questionIds[currentIndex + 1];
+        document.getElementById('single_question_' + nextId).style.display = 'block';
+    } else {
+        // Submit the form
+        input.form.submit();
+    }
 }
 </script> 
