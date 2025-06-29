@@ -65,7 +65,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="#" class="{{ request()->routeIs('profiles.*') ? 'bg-primary-50 text-primary-600 dark:bg-gray-700 dark:text-white' : 'text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700' }} flex items-center p-2 rounded-lg group">
+                        <a href="{{ route('profiles.index') }}" class="{{ request()->routeIs('profiles.*') ? 'bg-primary-50 text-primary-600 dark:bg-gray-700 dark:text-white' : 'text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700' }} flex items-center p-2 rounded-lg group">
                             <svg class="w-5 h-5 {{ request()->routeIs('profiles.*') ? 'text-primary-600 dark:text-white' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white' }} transition duration-75" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 20">
                                 <path d="M14 0H2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zM5.121 17.804A13.936 13.936 0 0 1 8 16.5a13.937 13.937 0 0 1 2.879 1.304 3.972 3.972 0 0 1-5.758 0zM8 15a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/>
                             </svg>

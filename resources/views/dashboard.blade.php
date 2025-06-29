@@ -90,17 +90,17 @@
                 Start Intake Call
             </button>
             
-            <button type="button" class="text-white bg-purple-700 hover:bg-purple-800 focus:ring-4 focus:ring-purple-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center dark:bg-purple-600 dark:hover:bg-purple-700 dark:focus:ring-purple-800">
+            <a href="{{ route('profiles.create') }}" class="text-white bg-purple-700 hover:bg-purple-800 focus:ring-4 focus:ring-purple-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center dark:bg-purple-600 dark:hover:bg-purple-700 dark:focus:ring-purple-800">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 Generate Profile
-            </button>
+            </a>
         </div>
     </div>
 
     <!-- Recent Activity -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Recent Candidates -->
         <div class="bg-white border border-gray-200 rounded-lg shadow-sm dark:bg-gray-800 dark:border-gray-700">
             <div class="p-6">
@@ -198,6 +198,58 @@
                         </svg>
                         <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No job listings</h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started by adding a new job listing.</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Recent Profiles -->
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm dark:bg-gray-800 dark:border-gray-700">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Profiles</h3>
+                    <a href="{{ route('profiles.index') }}" class="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">View all</a>
+                </div>
+                @if(isset($recentProfiles) && $recentProfiles->count() > 0)
+                    <div class="flow-root">
+                        <ul role="list" class="-mb-8">
+                            @foreach($recentProfiles as $index => $profile)
+                                <li>
+                                    <div class="relative pb-8">
+                                        @if($index < $recentProfiles->count() - 1)
+                                            <span class="absolute top-5 left-5 -ml-px h-full w-0.5 bg-gray-200 dark:bg-gray-600" aria-hidden="true"></span>
+                                        @endif
+                                        <div class="relative flex items-start space-x-3">
+                                            <div class="relative">
+                                                <div class="h-10 w-10 rounded-full bg-purple-400 flex items-center justify-center">
+                                                    <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div>
+                                                    <div class="text-sm">
+                                                        <a href="{{ route('profiles.show', $profile) }}" class="font-medium text-gray-900 dark:text-white hover:text-blue-600">{{ $profile->name ?? 'Unknown Profile' }}</a>
+                                                    </div>
+                                                    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+                                                        for <a href="{{ route('candidates.show', $profile->candidate) }}" class="hover:text-blue-600">{{ $profile->candidate->full_name ?? 'Unknown Candidate' }}</a>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    <div class="text-center py-6">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No profiles</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started by generating your first profile.</p>
                     </div>
                 @endif
             </div>

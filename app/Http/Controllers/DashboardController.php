@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Candidate;
 use App\Models\JobListing;
+use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,7 @@ class DashboardController extends Controller
         // Get the total counts
         $totalCandidates = Candidate::count();
         $totalJobs = JobListing::count();
+        $activeProfiles = Profile::count();
         
         // Get interview scheduled candidates for this week
         $interviewsThisWeek = Candidate::where('status', 'interview_scheduled')
@@ -42,15 +44,23 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
             
+        // Recent profiles (last 5 profiles created)
+        $recentProfiles = Profile::with(['candidate', 'creator'])
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+            
         // User is admin check
         $isAdmin = Auth::user()->isAdmin();
             
         return view('dashboard', compact(
             'totalCandidates',
             'totalJobs',
+            'activeProfiles',
             'interviewsThisWeek',
             'recentCandidates',
             'recentJobs',
+            'recentProfiles',
             'isAdmin'
         ));
     }

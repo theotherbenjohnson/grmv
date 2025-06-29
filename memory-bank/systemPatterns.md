@@ -149,7 +149,8 @@ For consistent UI elements using Blade components:
 - Auth controllers
 - CandidateController.php
 - JobListingController.php
-- ProfileController.php
+- CandidateProfileController.php (Profile management)
+- ProfileController.php (User account management)
 - DocumentController.php
 - DashboardController.php
 
@@ -173,27 +174,71 @@ For consistent UI elements using Blade components:
 
 ### Form Handling
 ```php
-// Example implementation in Livewire component
-public function save()
+// Standard controller form handling pattern
+public function store(Request $request): RedirectResponse
 {
-    $this->validate([
-        'formData.first_name' => 'required|string|max:255',
-        'formData.last_name' => 'required|string|max:255',
-        'formData.email' => 'nullable|email|max:255',
-        // other validations
+    $validated = $request->validate([
+        'candidate_id' => 'required|exists:candidates,id',
+        'name' => 'required|string|max:255',
+        'template_type' => 'required|string|in:brief,detailed',
+        'content' => 'nullable|array',
     ]);
-    
-    if (isset($this->candidate)) {
-        $this->candidate->update($this->formData);
-    } else {
-        $this->candidate = \App\Models\Candidate::create(array_merge($this->formData, [
-            'created_by' => auth()->id(),
-            'updated_by' => auth()->id(),
-        ]));
+
+    $profile = Profile::create(array_merge($validated, [
+        'created_by' => Auth::id(),
+        'updated_by' => Auth::id(),
+    ]));
+
+    return redirect()->route('profiles.show', $profile)
+        ->with('success', 'Profile created successfully.');
+}
+```
+
+### Template/Status Helper Methods
+```php
+// Template color helper pattern (used by candidates, jobs, profiles)
+public static function getTemplateColor(string $template): string
+{
+    return match($template) {
+        'brief' => 'bg-blue-100 text-blue-800',
+        'detailed' => 'bg-purple-100 text-purple-800',
+        default => 'bg-gray-100 text-gray-800',
+    };
+}
+
+// Status options pattern
+public static function getTemplateOptions(): array
+{
+    return [
+        'brief' => 'Brief Profile',
+        'detailed' => 'Detailed Profile',
+    ];
+}
+```
+
+### Content Structure Pattern
+```php
+// Default content structure for profiles
+private function getDefaultContent(string $templateType): array
+{
+    $baseContent = [
+        'personal_summary' => '',
+        'key_skills' => '',
+        'experience_highlights' => '',
+        'education' => '',
+        'contact_preferences' => '',
+    ];
+
+    if ($templateType === 'detailed') {
+        $baseContent = array_merge($baseContent, [
+            'career_objectives' => '',
+            'achievements' => '',
+            'certifications' => '',
+            'additional_information' => '',
+        ]);
     }
-    
-    session()->flash('message', 'Candidate saved successfully!');
-    return redirect()->route('candidates.show', $this->candidate);
+
+    return $baseContent;
 }
 ```
 

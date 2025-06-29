@@ -34,6 +34,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Job Listing Management
     Route::resource('job-listings', JobListingController::class);
     
+    // Profile Management
+    Route::resource('profiles', App\Http\Controllers\CandidateProfileController::class);
+    
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
