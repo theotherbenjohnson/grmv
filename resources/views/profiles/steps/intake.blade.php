@@ -41,14 +41,14 @@
                         @endif
                     </label>
                     
-                    @if($question->getInputType() === 'textarea')
+                                         @if($question->getInputType() === 'textarea')
                         <textarea 
                             id="question_{{ $question->id }}" 
                             name="question_{{ $question->id }}" 
                             rows="4"
                             {{ $question->isRequired() ? 'required' : '' }}
                             placeholder="Please provide details..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, $existingResponses[$question->id] ?? '') }}</textarea>
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('question_' . $question->id, $existingResponses[$question->id] ?? ($question->question_text === 'Candidate name:' ? $profile->candidate->first_name . ' ' . $profile->candidate->last_name : '')) }}</textarea>
                     
                     @elseif($question->getInputType() === 'select')
                         <select 
@@ -67,14 +67,21 @@
                         </select>
                     
                     @else
+                        @php
+                            $defaultValue = '';
+                            if ($question->question_text === 'Candidate name:') {
+                                $defaultValue = $profile->candidate->first_name . ' ' . $profile->candidate->last_name;
+                            }
+                        @endphp
                         <input 
                             type="{{ $question->getInputType() }}" 
                             id="question_{{ $question->id }}" 
                             name="question_{{ $question->id }}" 
-                            value="{{ old('question_' . $question->id, $existingResponses[$question->id] ?? '') }}"
+                            value="{{ old('question_' . $question->id, $existingResponses[$question->id] ?? $defaultValue) }}"
                             {{ $question->isRequired() ? 'required' : '' }}
                             placeholder="Enter your response..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm">
+                            {{ $question->question_text === 'Candidate name:' ? 'readonly' : '' }}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-sm {{ $question->question_text === 'Candidate name:' ? 'bg-gray-50' : '' }}">
                     @endif
                     
                     @error('question_' . $question->id)

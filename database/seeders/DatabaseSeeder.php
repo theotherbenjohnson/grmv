@@ -32,9 +32,12 @@ class DatabaseSeeder extends Seeder
             'role' => 'recruiter',
         ]);
 
+        // Seed intake questions and profile sections
         $this->call([
             IntakeQuestionsSeeder::class,
             ProfileSectionsSeeder::class,
+            CandidateSeeder::class,
+            JobListingSeeder::class,
         ]);
     }
 }
