@@ -11,36 +11,50 @@
                 Search for Candidate <span class="text-red-500">*</span>
             </label>
             <div class="relative">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                    <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
+                <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                    <svg class="w-4 h-4 text-gray-400 dark:text-gray-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
                 </div>
                 <input type="text" 
                        id="candidate_search" 
-                       placeholder="Type to search candidates..."
-                       class="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 p-2.5">
+                       placeholder="Click to see all candidates or type to search..."
+                       autocomplete="off"
+                       class="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full pl-12 pr-4 py-2.5">
                 
                 <!-- Hidden input for actual candidate ID -->
                 <input type="hidden" id="candidate_id" name="candidate_id" value="{{ old('candidate_id') }}" required>
                 
                 <!-- Search Results Dropdown -->
                 <div id="search_results" 
-                     class="absolute z-10 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden">
+                     class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-64 overflow-y-auto hidden">
+                    <!-- No results message -->
+                    <div id="no_results" class="px-4 py-3 text-center text-gray-500 dark:text-gray-400 text-sm hidden">
+                        No candidates found matching your search
+                    </div>
+                    
                     @foreach($candidates as $candidateOption)
-                        <div class="candidate-option px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer border-b border-gray-200 dark:border-gray-600 last:border-b-0"
+                        <div class="candidate-option px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer border-b border-gray-200 dark:border-gray-600 last:border-b-0 transition-colors"
                              data-id="{{ $candidateOption->id }}"
                              data-name="{{ $candidateOption->first_name }} {{ $candidateOption->last_name }}"
-                             data-email="{{ $candidateOption->email ?? '' }}">
-                            <div class="font-medium text-gray-900 dark:text-white">
-                                {{ $candidateOption->first_name }} {{ $candidateOption->last_name }}
+                             data-email="{{ $candidateOption->email ?? '' }}"
+                             data-phone="{{ $candidateOption->phone ?? '' }}">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-900 dark:text-white">
+                                        {{ $candidateOption->first_name }} {{ $candidateOption->last_name }}
+                                    </div>
+                                    @if($candidateOption->email)
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">📧 {{ $candidateOption->email }}</div>
+                                    @endif
+                                    @if($candidateOption->phone)
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">📱 {{ $candidateOption->phone }}</div>
+                                    @endif
+                                </div>
+                                <div class="text-xs text-gray-400 dark:text-gray-500 ml-2">
+                                    ID: {{ $candidateOption->id }}
+                                </div>
                             </div>
-                            @if($candidateOption->email)
-                                <div class="text-sm text-gray-500 dark:text-gray-400">{{ $candidateOption->email }}</div>
-                            @endif
-                            @if($candidateOption->phone)
-                                <div class="text-sm text-gray-500 dark:text-gray-400">{{ $candidateOption->phone }}</div>
-                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -127,26 +141,32 @@
         const candidateIdInput = document.getElementById('candidate_id');
         const profileNameInput = document.getElementById('name');
         const searchResults = document.getElementById('search_results');
+        const noResults = document.getElementById('no_results');
         const candidateOptions = document.querySelectorAll('.candidate-option');
         
         let selectedCandidate = null;
+        let isDropdownOpen = false;
         
-        // Handle search input
-        searchInput.addEventListener('input', function() {
-            const searchTerm = this.value.toLowerCase().trim();
-            
-            if (searchTerm.length === 0) {
-                searchResults.classList.add('hidden');
-                return;
-            }
-            
+        // Show all candidates
+        function showAllCandidates() {
+            candidateOptions.forEach(option => {
+                option.style.display = 'block';
+            });
+            noResults.classList.add('hidden');
+            searchResults.classList.remove('hidden');
+            isDropdownOpen = true;
+        }
+        
+        // Filter candidates based on search term
+        function filterCandidates(searchTerm) {
             let hasVisibleResults = false;
             
             candidateOptions.forEach(option => {
                 const name = option.dataset.name.toLowerCase();
                 const email = option.dataset.email.toLowerCase();
+                const phone = option.dataset.phone.toLowerCase();
                 
-                if (name.includes(searchTerm) || email.includes(searchTerm)) {
+                if (name.includes(searchTerm) || email.includes(searchTerm) || phone.includes(searchTerm)) {
                     option.style.display = 'block';
                     hasVisibleResults = true;
                 } else {
@@ -155,9 +175,46 @@
             });
             
             if (hasVisibleResults) {
+                noResults.classList.add('hidden');
                 searchResults.classList.remove('hidden');
             } else {
-                searchResults.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                searchResults.classList.remove('hidden');
+            }
+            
+            isDropdownOpen = true;
+        }
+        
+        // Handle search input
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase().trim();
+            
+            if (searchTerm.length === 0) {
+                showAllCandidates();
+            } else {
+                filterCandidates(searchTerm);
+            }
+        });
+        
+        // Show dropdown when clicking on input
+        searchInput.addEventListener('click', function() {
+            if (!isDropdownOpen) {
+                const searchTerm = this.value.toLowerCase().trim();
+                if (searchTerm.length === 0) {
+                    showAllCandidates();
+                } else {
+                    filterCandidates(searchTerm);
+                }
+            }
+        });
+        
+        // Show dropdown when focusing on search input
+        searchInput.addEventListener('focus', function() {
+            const searchTerm = this.value.toLowerCase().trim();
+            if (searchTerm.length === 0) {
+                showAllCandidates();
+            } else {
+                filterCandidates(searchTerm);
             }
         });
         
@@ -183,6 +240,10 @@
                 
                 // Hide search results
                 searchResults.classList.add('hidden');
+                isDropdownOpen = false;
+                
+                // Remove focus from search input
+                searchInput.blur();
             });
         });
         
@@ -190,13 +251,16 @@
         document.addEventListener('click', function(event) {
             if (!searchInput.contains(event.target) && !searchResults.contains(event.target)) {
                 searchResults.classList.add('hidden');
+                isDropdownOpen = false;
             }
         });
         
-        // Show search results when focusing on search input
-        searchInput.addEventListener('focus', function() {
-            if (this.value.trim().length > 0) {
-                searchResults.classList.remove('hidden');
+        // Handle keyboard navigation
+        searchInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                searchResults.classList.add('hidden');
+                isDropdownOpen = false;
+                this.blur();
             }
         });
         
@@ -210,6 +274,19 @@
                 profileNameInput.classList.add('bg-gray-100', 'dark:bg-gray-600');
                 profileNameInput.setAttribute('readonly', true);
                 selectedCandidate = null;
+                showAllCandidates(); // Show all candidates when cleared
+            }
+        });
+        
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(event) {
+            if (!candidateIdInput.value) {
+                event.preventDefault();
+                searchInput.focus();
+                searchInput.classList.add('border-red-500');
+                setTimeout(() => {
+                    searchInput.classList.remove('border-red-500');
+                }, 3000);
             }
         });
     });

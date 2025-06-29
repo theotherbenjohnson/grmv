@@ -254,10 +254,11 @@ class CandidateProfileController extends Controller
             'uploaded_by' => Auth::id(),
         ]);
         
-        // Associate with profile if not already linked
-        if (!$profile->sourceDocuments()->where('document_id', $document->id)->exists()) {
-            // You might want to create a pivot table for profile_documents
-            // For now, we'll use the candidate relationship
+        // Track this document as a source for the profile
+        $sourceDocuments = $profile->source_documents ?? [];
+        if (!in_array($document->id, $sourceDocuments)) {
+            $sourceDocuments[] = $document->id;
+            $profile->update(['source_documents' => $sourceDocuments]);
         }
         
         return $document;
