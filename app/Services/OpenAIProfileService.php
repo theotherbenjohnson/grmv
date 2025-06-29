@@ -307,4 +307,52 @@ class OpenAIProfileService
         
         return $documentData;
     }
+
+    /**
+     * Test the OpenAI connection.
+     */
+    public function testConnection(): array
+    {
+        $startTime = microtime(true);
+        
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $this->apiKey,
+                'Content-Type' => 'application/json',
+            ])->timeout(30)->post('https://api.openai.com/v1/chat/completions', [
+                'model' => $this->model,
+                'messages' => [
+                    [
+                        'role' => 'user',
+                        'content' => 'Say "Hello, OpenAI connection is working!" and nothing else.'
+                    ]
+                ],
+                'max_tokens' => 50,
+                'temperature' => 0.1,
+            ]);
+            
+            $processingTime = (microtime(true) - $startTime) * 1000;
+            
+            if ($response->successful()) {
+                $data = $response->json();
+                
+                return [
+                    'success' => true,
+                    'response' => $data['choices'][0]['message']['content'] ?? 'No content returned',
+                    'model' => $data['model'] ?? $this->model,
+                    'tokens_used' => $data['usage']['total_tokens'] ?? 0,
+                    'processing_time_ms' => round($processingTime, 2),
+                ];
+            } else {
+                throw new \Exception('OpenAI API returned error: ' . $response->body());
+            }
+            
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+                'processing_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
+            ];
+        }
+    }
 } 
