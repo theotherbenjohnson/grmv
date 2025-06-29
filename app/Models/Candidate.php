@@ -102,6 +102,16 @@ class Candidate extends Model
     {
         return $this->hasMany(Profile::class);
     }
+
+    /**
+     * Get the intake calls for the candidate.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function intakeCalls(): HasMany
+    {
+        return $this->hasMany(IntakeCall::class);
+    }
     
     /**
      * Get the resume document for this candidate.

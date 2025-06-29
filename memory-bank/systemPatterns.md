@@ -115,7 +115,121 @@ $prompt .= "\n\nAdditional context from documents:\n" .
 - **Edit Tracking**: Distinguish AI-generated vs manually edited content
 - **Version Control**: Store original AI content alongside current content
 
+## Intake Call Management Patterns
+
+### Call Lifecycle Management
+**Pattern**: State machine approach for intake call status management
+- **States**: not_started → in_progress → paused/completed/cancelled
+- **Transitions**: Controlled via model methods (start(), pause(), resume(), complete())
+- **Tracking**: Duration calculation, progress percentage, question navigation
+
+**Key Implementation**:
+```php
+// State transitions with business logic
+public function start(): void {
+    $this->update([
+        'status' => 'in_progress',
+        'started_at' => now(),
+        'total_questions' => IntakeQuestion::active()->count(),
+    ]);
+}
+
+// Progress tracking
+public function getProgressPercentage(): float {
+    return min(100, round(($this->questions_completed / $this->total_questions) * 100, 1));
+}
+```
+
+### AI Coaching Service Architecture
+**Service Layer**: `App\Services\IntakeCoachingService`
+- **Contextual Coaching**: Generate tips based on question type and candidate context
+- **Structured Output**: Parse AI responses into organized coaching sections
+- **Fallback Systems**: Provide backup tips when AI service unavailable
+- **Usage Tracking**: Record which AI tips were used during calls
+
+**Key Methods**:
+```php
+// Generate contextual coaching tips
+$service->generateCoachingTips($question, $candidate);
+
+// Get fallback tips by question type
+$service->getFallbackTips($question);
+
+// Specialized tips by question category
+$service->getExperienceTips(); // experience-specific coaching
+$service->getMotivationTips(); // motivation-specific coaching
+```
+
+### Question Navigation Patterns
+**State Tracking**: JSON-based current question state management
+```php
+// Navigate between questions with state persistence
+$call->moveToNextQuestion(); // Updates current_question_state
+$call->moveToPreviousQuestion(); // Maintains progress tracking
+$call->getCurrentQuestion(); // Retrieves current IntakeQuestion model
+```
+
+### AI Coaching Response Parsing
+**Pattern**: Structured parsing of AI responses with fallbacks
+```php
+// Primary: JSON parsing for structured responses
+if (preg_match('/\{.*\}/s', $content, $jsonMatch)) {
+    $jsonData = json_decode($jsonMatch[0], true);
+}
+
+// Fallback: Manual parsing of unstructured content
+$this->parseUnstructuredResponse($content);
+```
+
+**Response Structure**:
+```json
+{
+    "conversation_starters": ["Opening line 1", "..."],
+    "follow_up_questions": ["Follow-up 1", "..."],
+    "good_answers_include": ["Positive sign 1", "..."],
+    "red_flags": ["Warning sign 1", "..."],
+    "example_scenarios": ["Scenario 1", "..."]
+}
+```
+
+### Real-time UI Patterns
+**Split-screen Layout**: Questions on left, AI coaching on right
+- **Auto-save**: Debounced response saving (2-second delay)
+- **Progress Tracking**: Visual progress bars with percentage
+- **Status Management**: Real-time call status updates
+- **Navigation**: Seamless question navigation with validation
+
+**JavaScript Patterns**:
+```javascript
+// Auto-save with debouncing
+responseInput.addEventListener('input', function() {
+    clearTimeout(autoSaveTimeout);
+    autoSaveTimeout = setTimeout(saveCurrentResponse, 2000);
+});
+
+// Real-time AI tip generation
+function getAITips() {
+    fetch(`/intake-calls/${callId}/ai-tips/${currentQuestionId}`)
+    .then(response => response.json())
+    .then(data => displayAITips(data.tips));
+}
+```
+
 ## Configuration Patterns
+
+### IntakeCoachingService Configuration
+```php
+// Service registration in AppServiceProvider
+$this->app->singleton(\App\Services\IntakeCoachingService::class);
+
+// OpenAI integration for coaching
+'openai' => [
+    'api_key' => env('OPENAI_API_KEY'),
+    'default_model' => env('OPENAI_DEFAULT_MODEL', 'gpt-4'),
+    'temperature' => env('OPENAI_TEMPERATURE', 0.7), // Higher for creative coaching
+    'max_tokens' => env('OPENAI_MAX_TOKENS', 1000),
+],
+```
 
 ### OpenAI Service Configuration
 ```php

@@ -116,6 +116,16 @@ class Profile extends Model
     {
         return $this->belongsTo(User::class, 'updated_by');
     }
+
+    /**
+     * Get the intake calls for this profile.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function intakeCalls(): HasMany
+    {
+        return $this->hasMany(IntakeCall::class);
+    }
     
     /**
      * Check if this profile uses the brief template.
