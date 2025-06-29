@@ -151,39 +151,35 @@ class CandidateProfileController extends Controller
         // Get all active intake questions
         $intakeQuestions = IntakeQuestion::active()->get();
         
-        // Validate that all required questions are answered (but only if not skipping)
-        $validationRules = [];
-        foreach ($intakeQuestions as $question) {
-            if ($question->isRequired()) {
-                $validationRules['question_' . $question->id] = 'required';
-            }
-        }
-        
-        $request->validate($validationRules);
-        
         $answeredCount = 0;
         
-        // Save responses to the database
-        foreach ($intakeQuestions as $question) {
-            $responseValue = $request->input('question_' . $question->id);
-            
-            if ($responseValue !== null && $responseValue !== '') {
-                ProfileIntakeResponse::updateOrCreate(
-                    [
-                        'profile_id' => $profile->id,
-                        'intake_question_id' => $question->id,
-                    ],
-                    [
-                        'response' => $responseValue,
-                    ]
-                );
-                $answeredCount++;
+        // Only validate and save if user chose to fill out intake questions
+        if ($request->has('fill_intake')) {
+            // Save responses to the database
+            foreach ($intakeQuestions as $question) {
+                $responseValue = $request->input('question_' . $question->id);
+                
+                if ($responseValue !== null && $responseValue !== '') {
+                    ProfileIntakeResponse::updateOrCreate(
+                        [
+                            'profile_id' => $profile->id,
+                            'intake_question_id' => $question->id,
+                        ],
+                        [
+                            'response' => $responseValue,
+                        ]
+                    );
+                    $answeredCount++;
+                }
             }
+            
+            $message = $answeredCount > 0 
+                ? "Intake questions completed! Ready to generate your comprehensive profile."
+                : "Intake step completed. Ready to generate profile with available data.";
+        } else {
+            // This shouldn't happen with the new UI, but handle gracefully
+            $message = "Ready to generate profile with available data.";
         }
-        
-        $message = $answeredCount > 0 
-            ? "Intake questions saved! Ready to generate your comprehensive profile."
-            : "No intake responses provided. Ready to generate profile with available data.";
         
         return redirect()
             ->route('profiles.create', ['step' => 'generation', 'profile_id' => $profile->id])

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Document;
+use App\Models\DocumentExtraction;
 
 class Profile extends Model
 {
@@ -81,11 +83,18 @@ class Profile extends Model
     }
     
     /**
-     * Get the document extractions for this profile.
+     * Get the document extractions for this profile through the candidate's documents.
      */
     public function documentExtractions()
     {
-        return $this->hasMany(DocumentExtraction::class);
+        return $this->hasManyThrough(
+            DocumentExtraction::class,
+            Document::class,
+            'candidate_id', // Foreign key on documents table (relates to candidate)
+            'document_id',  // Foreign key on document_extractions table
+            'candidate_id', // Local key on profiles table (candidate_id)
+            'id'            // Local key on documents table
+        );
     }
     
     /**
