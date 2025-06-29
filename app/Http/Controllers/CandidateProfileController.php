@@ -5,12 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\Profile;
 use App\Models\Candidate;
 use App\Models\Document;
+use App\Models\IntakeQuestion;
+use App\Models\ProfileIntakeResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use App\Services\OpenAIProfileService;
+use App\Models\DocumentExtraction;
+use App\Models\ProfileSection;
+use App\Models\ProfileSectionContent;
 
 class CandidateProfileController extends Controller
 {
@@ -107,20 +115,35 @@ class CandidateProfileController extends Controller
     {
         $profile = Profile::findOrFail($request->profile_id);
         
-        // Get intake questions data
-        $intakeData = $this->getIntakeQuestions();
-        $answers = [];
+        // Get all active intake questions
+        $intakeQuestions = IntakeQuestion::active()->get();
         
-        // Collect answers from the request
-        foreach ($intakeData as $key => $question) {
-            $answers[$key] = $request->input($key, '');
+        // Validate that all required questions are answered
+        $validationRules = [];
+        foreach ($intakeQuestions as $question) {
+            if ($question->isRequired()) {
+                $validationRules['question_' . $question->id] = 'required';
+            }
         }
         
-        // Update profile with intake data
-        $profile->update([
-            'intake_data' => $answers,
-            'updated_by' => Auth::id(),
-        ]);
+        $request->validate($validationRules);
+        
+        // Save responses to the database
+        foreach ($intakeQuestions as $question) {
+            $responseValue = $request->input('question_' . $question->id);
+            
+            if ($responseValue !== null && $responseValue !== '') {
+                ProfileIntakeResponse::updateOrCreate(
+                    [
+                        'profile_id' => $profile->id,
+                        'intake_question_id' => $question->id,
+                    ],
+                    [
+                        'response' => $responseValue,
+                    ]
+                );
+            }
+        }
         
         return redirect()
             ->route('profiles.create', ['step' => 'documents', 'profile_id' => $profile->id])
@@ -128,32 +151,61 @@ class CandidateProfileController extends Controller
     }
     
     /**
-     * Handle document upload step.
+     * Handle documents upload step.
      */
     private function handleDocumentsStep(Request $request): RedirectResponse
     {
         $profile = Profile::findOrFail($request->profile_id);
-        $documentIds = $profile->source_documents ?? [];
+        
+        // Validate file uploads
+        $request->validate([
+            'linkedin_pdf' => 'nullable|file|mimes:pdf|max:10240', // 10MB max
+            'resume' => 'nullable|file|mimes:pdf,doc,docx|max:10240', // 10MB max
+        ]);
         
         // Handle LinkedIn PDF upload
         if ($request->hasFile('linkedin_pdf')) {
-            $documentIds[] = $this->uploadDocument($request->file('linkedin_pdf'), 'linkedin', $profile->candidate_id);
+            $this->storeDocument($request->file('linkedin_pdf'), $profile, 'linkedin');
         }
         
         // Handle Resume upload
         if ($request->hasFile('resume')) {
-            $documentIds[] = $this->uploadDocument($request->file('resume'), 'resume', $profile->candidate_id);
+            $this->storeDocument($request->file('resume'), $profile, 'resume');
         }
         
-        // Update profile with document references
-        $profile->update([
-            'source_documents' => array_unique($documentIds),
-            'updated_by' => Auth::id(),
+        return redirect()
+            ->route('profiles.create', ['step' => 'generation', 'profile_id' => $profile->id])
+            ->with('success', 'Documents uploaded successfully! Ready to generate profile.');
+    }
+    
+    /**
+     * Store an uploaded document.
+     */
+    private function storeDocument($file, $profile, $type): Document
+    {
+        // Store file with unique name
+        $filename = time() . '_' . $type . '_' . $file->getClientOriginalName();
+        $path = $file->storeAs('documents', $filename, 'public');
+        
+        // Create document record
+        $document = Document::create([
+            'candidate_id' => $profile->candidate_id,
+            'filename' => $filename,
+            'original_filename' => $file->getClientOriginalName(),
+            'file_path' => $path,
+            'file_size' => $file->getSize(),
+            'mime_type' => $file->getMimeType(),
+            'type' => $type,
+            'uploaded_by' => Auth::id(),
         ]);
         
-        return redirect()
-            ->route('profiles.create', ['step' => 'generate', 'profile_id' => $profile->id])
-            ->with('success', 'Documents uploaded! Ready to generate the profile.');
+        // Associate with profile if not already linked
+        if (!$profile->sourceDocuments()->where('document_id', $document->id)->exists()) {
+            // You might want to create a pivot table for profile_documents
+            // For now, we'll use the candidate relationship
+        }
+        
+        return $document;
     }
     
     /**
@@ -184,28 +236,6 @@ class CandidateProfileController extends Controller
         return redirect()
             ->route('profiles.show', $profile)
             ->with('success', 'Profile generated successfully! You can now edit individual sections.');
-    }
-    
-    /**
-     * Upload and store a document.
-     */
-    private function uploadDocument($file, $type, $candidateId): int
-    {
-        $originalName = $file->getClientOriginalName();
-        $filename = time() . '_' . Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('documents', $filename, 'public');
-        
-        $document = Document::create([
-            'candidate_id' => $candidateId,
-            'type' => $type,
-            'original_filename' => $originalName,
-            'file_path' => $path,
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'extracted_data' => [], // TODO: Implement document parsing
-        ]);
-        
-        return $document->id;
     }
     
     /**
@@ -410,5 +440,193 @@ class CandidateProfileController extends Controller
         $profile->delete();
 
         return redirect()->route('profiles.index')->with('success', 'Profile deleted successfully.');
+    }
+
+    /**
+     * Generate profile content using OpenAI.
+     */
+    public function generateProfile(Profile $profile)
+    {
+        try {
+            // Process documents if available
+            $documents = $profile->sourceDocuments()->get();
+            
+            foreach ($documents as $document) {
+                // Extract content from document using OpenAI
+                $openAIService = app(OpenAIProfileService::class);
+                
+                $extraction = $openAIService->extractDocumentContent(
+                    storage_path('app/public/' . $document->file_path),
+                    $document->type
+                );
+                
+                // Store extraction results
+                DocumentExtraction::create([
+                    'document_id' => $document->id,
+                    'profile_id' => $profile->id,
+                    'extraction_type' => 'document_parsing',
+                    'extracted_content' => $extraction['content'],
+                    'ai_model_used' => $extraction['model'],
+                    'tokens_used' => $extraction['tokens_used'],
+                    'cost_cents' => $extraction['cost_cents'],
+                    'processing_time_ms' => $extraction['processing_time_ms'],
+                ]);
+            }
+            
+            // Generate profile sections
+            $profileSections = $profile->template_type === 'brief' 
+                ? ProfileSection::brief()->ordered()->get()
+                : ProfileSection::detailed()->ordered()->get();
+                
+            foreach ($profileSections as $section) {
+                $this->generateSectionContent($profile, $section);
+            }
+            
+            // Update profile generation timestamp
+            $profile->update([
+                'generated_at' => now(),
+                'status' => 'generated',
+            ]);
+            
+            return response()->json(['success' => true, 'message' => 'Profile generated successfully']);
+            
+        } catch (\Exception $e) {
+            Log::error('Profile generation failed', [
+                'profile_id' => $profile->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Regenerate a specific section.
+     */
+    public function regenerateSection(Profile $profile, ProfileSection $section)
+    {
+        try {
+            $this->generateSectionContent($profile, $section);
+            
+            return response()->json(['success' => true, 'message' => 'Section regenerated successfully']);
+            
+        } catch (\Exception $e) {
+            Log::error('Section regeneration failed', [
+                'profile_id' => $profile->id,
+                'section_id' => $section->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Update section content manually.
+     */
+    public function updateSection(Profile $profile, ProfileSection $section, Request $request)
+    {
+        try {
+            $request->validate([
+                'content' => 'required|string',
+            ]);
+            
+            $sectionContent = ProfileSectionContent::updateOrCreate(
+                [
+                    'profile_id' => $profile->id,
+                    'profile_section_id' => $section->id,
+                ],
+                [
+                    'content' => $request->content,
+                    'edited_by' => Auth::id(),
+                    'edit_count' => DB::raw('edit_count + 1'),
+                ]
+            );
+            
+            return response()->json(['success' => true, 'message' => 'Section updated successfully']);
+            
+        } catch (\Exception $e) {
+            Log::error('Section update failed', [
+                'profile_id' => $profile->id,
+                'section_id' => $section->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Finalize profile.
+     */
+    public function finalizeProfile(Profile $profile)
+    {
+        try {
+            $profile->update([
+                'status' => 'complete',
+                'finalized_at' => now(),
+                'finalized_by' => Auth::id(),
+            ]);
+            
+            return response()->json(['success' => true, 'message' => 'Profile finalized successfully']);
+            
+        } catch (\Exception $e) {
+            Log::error('Profile finalization failed', [
+                'profile_id' => $profile->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Generate content for a specific section.
+     */
+    private function generateSectionContent(Profile $profile, ProfileSection $section)
+    {
+        $openAIService = app(OpenAIProfileService::class);
+        
+        // Gather context data
+        $contextData = [
+            'intake_responses' => $profile->intakeResponses()
+                ->with('intakeQuestion')
+                ->get()
+                ->mapWithKeys(function ($response) {
+                    return [$response->intakeQuestion->question_text => $response->response];
+                })
+                ->toArray(),
+            'extracted_documents' => $profile->documentExtractions()
+                ->get()
+                ->pluck('extracted_content')
+                ->toArray(),
+            'candidate' => [
+                'name' => $profile->candidate->first_name . ' ' . $profile->candidate->last_name,
+                'email' => $profile->candidate->email,
+                'phone' => $profile->candidate->phone,
+            ],
+        ];
+        
+        // Generate content using OpenAI
+        $generation = $openAIService->generateSectionContent(
+            $section->ai_prompt_template,
+            $contextData
+        );
+        
+        // Store the generated content
+        ProfileSectionContent::updateOrCreate(
+            [
+                'profile_id' => $profile->id,
+                'profile_section_id' => $section->id,
+            ],
+            [
+                'content' => $generation['content'],
+                'ai_model_used' => $generation['model'],
+                'tokens_used' => $generation['tokens_used'],
+                'cost_cents' => $generation['cost_cents'],
+                'processing_time_ms' => $generation['processing_time_ms'],
+                'generated_by' => Auth::id(),
+            ]
+        );
     }
 } 

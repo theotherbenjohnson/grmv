@@ -57,7 +57,7 @@ class Profile extends Model
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function intakeResponses(): HasMany
+    public function intakeResponses()
     {
         return $this->hasMany(ProfileIntakeResponse::class);
     }
@@ -67,23 +67,25 @@ class Profile extends Model
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function sectionContents(): HasMany
+    public function sectionContents()
     {
         return $this->hasMany(ProfileSectionContent::class);
     }
     
     /**
-     * Get the documents used for this profile.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
+     * Get the source documents for this profile through the candidate.
      */
     public function sourceDocuments()
     {
-        if (empty($this->source_documents)) {
-            return collect();
-        }
-        
-        return Document::whereIn('id', $this->source_documents)->get();
+        return $this->candidate->documents();
+    }
+    
+    /**
+     * Get the document extractions for this profile.
+     */
+    public function documentExtractions()
+    {
+        return $this->hasMany(DocumentExtraction::class);
     }
     
     /**

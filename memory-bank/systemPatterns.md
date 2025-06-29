@@ -1,4 +1,211 @@
-# GRMV System Patterns
+# System Patterns - Technical Implementation Guide
+
+## Database Architecture Patterns
+
+### Profile Management - Structured Schema Design
+**Implementation**: Normalized database design for flexible profile generation
+- **Tables**: `intake_questions`, `profile_sections`, `profile_intake_responses`, `profile_section_contents`, `document_extractions`
+- **Benefits**: Better querying, validation, analytics, individual section regeneration
+- **Pattern**: Separate configuration (questions/sections) from user data (responses/content)
+
+**Key Design Principles**:
+```php
+// Dynamic question configuration
+IntakeQuestion::active()->ordered()->get();
+
+// Template-specific sections
+ProfileSection::forTemplate('brief')->ordered()->get();
+
+// Section-level content management
+ProfileSectionContent::where('profile_id', $id)
+    ->where('profile_section_id', $sectionId)
+    ->first();
+```
+
+### OpenAI Integration Patterns
+**Service Layer**: `App\Services\OpenAIProfileService`
+- **Document Processing**: Extract structured data from PDFs using GPT-4
+- **Content Generation**: Section-specific prompts with variable substitution
+- **Cost Tracking**: Monitor tokens and costs per operation
+- **Error Handling**: Comprehensive logging and fallback mechanisms
+
+**Key Methods**:
+```php
+// Process documents with AI
+$service->processDocument($document);
+
+// Generate all profile sections
+$service->generateProfileContent($profile);
+
+// Regenerate individual sections
+$service->regenerateSection($profile, $section);
+```
+
+## Model Relationship Patterns
+
+### Profile Content Architecture
+```php
+Profile::class
+├── intakeResponses() -> ProfileIntakeResponse
+├── sectionContents() -> ProfileSectionContent  
+├── sourceDocuments() -> Document (collection)
+└── candidate() -> Candidate
+
+ProfileSectionContent::class
+├── profile() -> Profile
+├── profileSection() -> ProfileSection
+└── generation_metadata (JSON tracking)
+```
+
+### Document Processing Flow
+```php
+Document::class
+├── extractions() -> DocumentExtraction
+├── latestExtraction() -> DocumentExtraction
+└── candidate() -> Candidate
+
+DocumentExtraction::class
+├── document() -> Document
+├── extracted_data (JSON structured data)
+└── processing metrics (cost, tokens, model)
+```
+
+## Migration Cleanup Patterns
+**Approach**: Clean slate with structured schema
+- ✅ **Removed**: Old JSON-based profile enhancement migration
+- ✅ **Updated**: Core profiles table to remove `content` jsonb field
+- ✅ **Added**: Structured schema with proper relationships
+- ✅ **Seeded**: Configurable questions and sections
+
+## AI Prompt Engineering Patterns
+
+### Section-Specific Prompts
+**Template Variables**: Use `{field_name}` for intake response substitution
+```php
+// Example prompt template
+"Create a compelling 2-3 sentence professional summary for a legal professional 
+based on their motivation: \"{motivation}\" and unique accomplishments: 
+\"{unique_accomplishment}\". Focus on their value proposition and career objectives."
+```
+
+### Document Context Integration
+**Pattern**: Combine intake responses with extracted document data
+```php
+$prompt = $section->ai_prompt_template;
+// Replace intake variables
+foreach ($intakeResponses as $key => $response) {
+    $prompt = str_replace('{' . $key . '}', $response, $prompt);
+}
+// Add document context
+$prompt .= "\n\nAdditional context from documents:\n" . 
+           json_encode($documentData, JSON_PRETTY_PRINT);
+```
+
+## Data Flow Patterns
+
+### Profile Creation Workflow
+1. **Candidate Selection** → Create draft profile
+2. **Intake Responses** → Store structured answers
+3. **Document Upload** → Process with AI extraction
+4. **Content Generation** → AI creates section content
+5. **Manual Editing** → Track modifications vs AI content
+
+### Section Management
+- **Individual Regeneration**: Update single sections without affecting others
+- **Edit Tracking**: Distinguish AI-generated vs manually edited content
+- **Version Control**: Store original AI content alongside current content
+
+## Configuration Patterns
+
+### OpenAI Service Configuration
+```php
+// config/services.php
+'openai' => [
+    'api_key' => env('OPENAI_API_KEY'),
+    'organization' => env('OPENAI_ORGANIZATION'),
+    'default_model' => env('OPENAI_DEFAULT_MODEL', 'gpt-4'),
+    'max_tokens' => env('OPENAI_MAX_TOKENS', 2000),
+    'temperature' => env('OPENAI_TEMPERATURE', 0.3),
+],
+```
+
+### Environment Variables Required
+```env
+OPENAI_API_KEY=your_api_key_here
+OPENAI_ORGANIZATION=your_org_id (optional)
+OPENAI_DEFAULT_MODEL=gpt-4
+OPENAI_MAX_TOKENS=2000
+OPENAI_TEMPERATURE=0.3
+```
+
+## Error Handling Patterns
+
+### OpenAI Request Handling
+```php
+try {
+    $response = Http::withHeaders([
+        'Authorization' => 'Bearer ' . $this->apiKey,
+        'Content-Type' => 'application/json',
+    ])->post($this->baseUrl . '/chat/completions', $payload);
+    
+    if ($response->failed()) {
+        throw new \Exception('OpenAI API request failed: ' . $response->body());
+    }
+    
+    return $response->json();
+} catch (\Exception $e) {
+    Log::error('Profile generation failed', [
+        'profile_id' => $profile->id,
+        'error' => $e->getMessage()
+    ]);
+    throw $e;
+}
+```
+
+## Performance Optimization Patterns
+
+### Eager Loading for Profile Data
+```php
+// Load all related data efficiently
+$profile = Profile::with([
+    'candidate',
+    'intakeResponses.intakeQuestion',
+    'sectionContents.profileSection'
+])->findOrFail($id);
+```
+
+### Caching Expensive Operations
+- **Document Extraction**: Cache processed results
+- **Section Templates**: Cache section configurations
+- **AI Responses**: Consider caching for similar inputs
+
+## Testing Patterns
+
+### AI Service Testing
+- **Mock OpenAI responses** for consistent testing
+- **Test document processing** with sample files
+- **Validate prompt generation** with known inputs
+- **Test error scenarios** and fallback behavior
+
+### Database Testing
+- **Test relationships** between all models
+- **Validate constraints** and foreign keys
+- **Test cascade deletes** for data integrity
+- **Performance test** with large datasets
+
+## UI Framework Integration
+**TailwindCSS + Flowbite**: Consistent component patterns
+- Form validation with real-time feedback
+- Multi-step wizard with progress indicators
+- Section-based editing with regeneration controls
+- File upload with progress tracking
+
+## Background Job Patterns
+**Future Implementation**: Async processing for expensive operations
+- Queue document processing jobs
+- Batch profile generation
+- Scheduled cost reporting
+- Cleanup old extraction data
 
 ## Architecture Patterns
 

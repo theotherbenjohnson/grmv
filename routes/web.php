@@ -43,6 +43,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     
     Route::post('profiles/{profile}/regenerate-section', [CandidateProfileController::class, 'regenerateSection'])->name('profiles.regenerate-section');
     Route::post('profiles/{profile}/regenerate', [CandidateProfileController::class, 'regenerateProfile'])->name('profiles.regenerate');
+
+    // Profile Generation Routes
+    Route::post('/profiles/{profile}/generate', [CandidateProfileController::class, 'generateProfile'])->name('profiles.generate');
+    Route::post('/profiles/{profile}/sections/{section}/regenerate', [CandidateProfileController::class, 'regenerateSection'])->name('profiles.sections.regenerate');
+    Route::post('/profiles/{profile}/sections/{section}/update', [CandidateProfileController::class, 'updateSection'])->name('profiles.sections.update');
+    Route::post('/profiles/{profile}/finalize', [CandidateProfileController::class, 'finalizeProfile'])->name('profiles.finalize');
 });
 
 require __DIR__.'/auth.php';
