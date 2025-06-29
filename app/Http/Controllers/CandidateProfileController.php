@@ -663,4 +663,23 @@ class CandidateProfileController extends Controller
             'detailed' => 'Detailed Profile'
         ];
     }
+
+    /**
+     * Generate an AI tip for a specific intake question for this profile.
+     */
+    public function getAITip(Profile $profile, IntakeQuestion $question)
+    {
+        try {
+            $openAIService = app(\App\Services\OpenAIProfileService::class);
+            $tip = $openAIService->generateIntakeTip($question, $profile->candidate, $profile);
+            return response()->json(['success' => true, 'tip' => $tip]);
+        } catch (\Exception $e) {
+            \Log::error('Failed to generate AI tip', [
+                'profile_id' => $profile->id,
+                'question_id' => $question->id,
+                'error' => $e->getMessage(),
+            ]);
+            return response()->json(['success' => false, 'message' => 'Failed to generate tip.'], 500);
+        }
+    }
 } 

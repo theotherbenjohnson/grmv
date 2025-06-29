@@ -68,6 +68,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/profiles/{profile}/sections/{section}/regenerate', [CandidateProfileController::class, 'regenerateSection'])->name('profiles.sections.regenerate');
     Route::post('/profiles/{profile}/sections/{section}/update', [CandidateProfileController::class, 'updateSection'])->name('profiles.sections.update');
     Route::post('/profiles/{profile}/finalize', [CandidateProfileController::class, 'finalizeProfile'])->name('profiles.finalize');
+
+    Route::get('/profiles/{profile}/ai-tip/{question}', [\App\Http\Controllers\CandidateProfileController::class, 'getAITip'])->name('profiles.ai-tip');
 });
 
 require __DIR__.'/auth.php';

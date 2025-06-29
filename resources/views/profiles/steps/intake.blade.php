@@ -131,6 +131,21 @@
                             @if($question->description)
                                 <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ $question->description }}</p>
                             @endif
+                            <!-- Get Tips Button & Tip Container -->
+                            <div class="mt-4">
+                                <button type="button" class="get-tip-btn px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 focus:ring-2 focus:ring-blue-400" id="get_tip_btn_{{ $question->id }}" onclick="getTipForQuestion({{ $question->id }})">
+                                    <svg class="w-4 h-4 inline-block mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                                    Get Tips
+                                </button>
+                                <div class="flex items-center space-x-2 mt-2" id="tip_spinner_{{ $question->id }}" style="display:none;">
+                                    <svg class="animate-spin h-5 w-5 text-blue-400" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <span class="text-blue-500 text-sm">Generating tip...</span>
+                                </div>
+                                <div class="text-sm text-blue-700 dark:text-blue-300 mt-2" id="tip_text_{{ $question->id }}" style="display:none;"></div>
+                            </div>
                         </div>
                     @endforeach
                 @else
@@ -206,5 +221,49 @@ function showOptions() {
 
 function skipIntake() {
     document.getElementById('skipForm').submit();
+}
+
+// Tip fetching logic
+const profileId = @json($profile->id);
+const intakeQuestions = @json($intakeQuestions->pluck('id'));
+let tipCache = {};
+
+function getTipForQuestion(questionId) {
+    // Hide all tip containers
+    intakeQuestions.forEach(function(qid) {
+        document.getElementById('tip_text_' + qid).style.display = 'none';
+        document.getElementById('tip_spinner_' + qid).style.display = 'none';
+        document.getElementById('get_tip_btn_' + qid).style.display = 'inline-block';
+    });
+    // Hide button, show spinner
+    document.getElementById('get_tip_btn_' + questionId).style.display = 'none';
+    document.getElementById('tip_spinner_' + questionId).style.display = 'flex';
+    // If cached, show tip instantly
+    if (tipCache[questionId]) {
+        document.getElementById('tip_spinner_' + questionId).style.display = 'none';
+        document.getElementById('tip_text_' + questionId).textContent = tipCache[questionId];
+        document.getElementById('tip_text_' + questionId).style.display = 'block';
+        return;
+    }
+    // Fetch tip from backend
+    fetch(`/profiles/${profileId}/ai-tip/${questionId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                tipCache[questionId] = data.tip;
+                document.getElementById('tip_spinner_' + questionId).style.display = 'none';
+                document.getElementById('tip_text_' + questionId).textContent = data.tip;
+                document.getElementById('tip_text_' + questionId).style.display = 'block';
+            } else {
+                document.getElementById('tip_spinner_' + questionId).style.display = 'none';
+                document.getElementById('tip_text_' + questionId).textContent = 'No tip available.';
+                document.getElementById('tip_text_' + questionId).style.display = 'block';
+            }
+        })
+        .catch(() => {
+            document.getElementById('tip_spinner_' + questionId).style.display = 'none';
+            document.getElementById('tip_text_' + questionId).textContent = 'Failed to load tip.';
+            document.getElementById('tip_text_' + questionId).style.display = 'block';
+        });
 }
 </script> 
