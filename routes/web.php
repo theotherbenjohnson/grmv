@@ -29,27 +29,7 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    // Test Routes (remove after testing)
-    Route::get('/test-openai', function () {
-        try {
-            $openAIService = app(\App\Services\OpenAIProfileService::class);
-            
-            // Simple test to verify API key works
-            $testResult = $openAIService->testConnection();
-            
-            return response()->json([
-                'success' => true,
-                'message' => 'OpenAI connection successful!',
-                'test_result' => $testResult
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'OpenAI connection failed: ' . $e->getMessage(),
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    })->name('test.openai');
+
     
     // Candidate Management
     Route::resource('candidates', CandidateController::class);
