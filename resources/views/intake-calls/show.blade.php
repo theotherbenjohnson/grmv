@@ -64,10 +64,10 @@
             <div class="flex-1 p-6 overflow-y-auto">
                 @if($currentQuestion)
                     <div class="space-y-6">
-                        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/50 rounded-lg p-4">
-                            <h3 class="text-lg font-medium text-blue-900 dark:text-blue-100 mb-2">{{ $currentQuestion->question_text }}</h3>
+                        <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-600/70 rounded-lg p-5 shadow-sm dark:shadow-blue-900/20">
+                            <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-50 mb-2 leading-relaxed">{{ $currentQuestion->question_text }}</h3>
                             @if($currentQuestion->description)
-                                <p class="text-sm text-blue-700 dark:text-blue-300">{{ $currentQuestion->description }}</p>
+                                <p class="text-sm text-blue-700 dark:text-blue-200 leading-relaxed">{{ $currentQuestion->description }}</p>
                             @endif
                         </div>
                         
