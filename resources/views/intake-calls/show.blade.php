@@ -45,9 +45,20 @@
         <!-- Questions Side -->
         <div class="w-1/2 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
             <div class="bg-gray-50 dark:bg-gray-700 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                    Question {{ $call->getCurrentQuestionNumber() }} of {{ $questions->count() }}
-                </h2>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                        Question {{ $call->getCurrentQuestionNumber() }} of {{ $questions->count() }}
+                    </h2>
+                    <span class="text-sm text-gray-600 dark:text-gray-400">
+                        {{ number_format($call->getProgressPercentage(), 1) }}% Complete
+                    </span>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                    <div class="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all duration-300" 
+                         style="width: {{ $call->getProgressPercentage() }}%"></div>
+                </div>
             </div>
             
             <div class="flex-1 p-6 overflow-y-auto">
@@ -69,10 +80,35 @@
                                       class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500" 
                                       placeholder="Type response here...">{{ $existingResponses[$currentQuestion->key] ?? '' }}</textarea>
                             
-                            <button id="save-response-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors">
-                                Save Response
-                            </button>
+                            <div class="flex items-center justify-between">
+                                <button id="save-response-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors">
+                                    Save Response
+                                </button>
+                                
+                                @if($call->isInProgress())
+                                    <div class="flex space-x-2">
+                                        <button id="previous-question-btn" class="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded transition-colors {{ $call->getCurrentQuestionNumber() == 1 ? 'opacity-50 cursor-not-allowed' : '' }}" 
+                                                {{ $call->getCurrentQuestionNumber() == 1 ? 'disabled' : '' }}>
+                                            ← Previous
+                                        </button>
+                                        <button id="next-question-btn" class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors {{ $call->getCurrentQuestionNumber() >= $questions->count() ? 'opacity-50 cursor-not-allowed' : '' }}" 
+                                                {{ $call->getCurrentQuestionNumber() >= $questions->count() ? 'disabled' : '' }}>
+                                            Next →
+                                        </button>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
+                        
+                        @if($call->isInProgress() && $call->getCurrentQuestionNumber() >= $questions->count())
+                            <div class="mt-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/50 rounded-lg">
+                                <h4 class="font-semibold text-green-900 dark:text-green-100 mb-2">🎉 All Questions Complete!</h4>
+                                <p class="text-sm text-green-700 dark:text-green-300 mb-3">You've completed all intake questions. Ready to finalize the call?</p>
+                                <button id="complete-call-final-btn" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors">
+                                    Complete Intake Call
+                                </button>
+                            </div>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -164,6 +200,29 @@
                 });
             });
             
+            // Save notes
+            document.getElementById('save-notes-btn')?.addEventListener('click', function() {
+                const notes = document.getElementById('call-notes').value;
+                
+                fetch(`/intake-calls/${callId}/update-notes`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        notes: notes,
+                        type: 'call_notes'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('Notes saved');
+                    }
+                });
+            });
+            
             // Get AI tips
             document.getElementById('get-ai-tips-btn')?.addEventListener('click', function() {
                 if (!currentQuestionId) return;
@@ -176,6 +235,32 @@
                     }
                 });
             });
+            
+            // Question navigation
+            document.getElementById('next-question-btn')?.addEventListener('click', function() {
+                navigateToQuestion('next');
+            });
+            
+            document.getElementById('previous-question-btn')?.addEventListener('click', function() {
+                navigateToQuestion('previous');
+            });
+            
+            // Complete call
+            document.getElementById('complete-call-final-btn')?.addEventListener('click', function() {
+                completeCall();
+            });
+            
+            // Auto-save setup
+            const responseTextarea = document.getElementById('current-response');
+            if (responseTextarea) {
+                let saveTimeout;
+                responseTextarea.addEventListener('input', function() {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(() => {
+                        saveCurrentResponse();
+                    }, 2000); // Auto-save after 2 seconds of no typing
+                });
+            }
         }
         
         function displayAITips(tips) {
@@ -207,9 +292,88 @@
             container.innerHTML = html;
         }
         
-        function showNotification(message) {
+        function navigateToQuestion(direction) {
+            // Save current response before navigating
+            saveCurrentResponse();
+            
+            const endpoint = direction === 'next' ? 'next-question' : 'previous-question';
+            
+            fetch(`/intake-calls/${callId}/${endpoint}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Reload page to show new question
+                    location.reload();
+                } else {
+                    showNotification(data.message || 'Unable to navigate', 'error');
+                }
+            })
+            .catch(error => {
+                showNotification('Navigation failed', 'error');
+            });
+        }
+        
+        function saveCurrentResponse() {
+            const response = document.getElementById('current-response').value;
+            if (!response.trim() || !currentQuestionId) return;
+            
+            fetch(`/intake-calls/${callId}/save-response`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    question_id: currentQuestionId,
+                    response: response
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.auto_saved) {
+                    showNotification('Response auto-saved', 'success');
+                }
+            });
+        }
+        
+        function completeCall() {
+            if (confirm('Are you sure you want to complete this intake call?')) {
+                const notes = document.getElementById('call-notes').value;
+                
+                fetch(`/intake-calls/${callId}/complete`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        completion_status: 'full',
+                        call_notes: notes,
+                        follow_up_required: false
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('Intake call completed successfully!');
+                        setTimeout(() => {
+                            window.location.href = data.redirect_url || '/intake-calls';
+                        }, 1500);
+                    }
+                });
+            }
+        }
+        
+        function showNotification(message, type = 'success') {
             const notification = document.createElement('div');
-            notification.className = 'fixed top-4 right-4 bg-green-500 text-white p-4 rounded z-50';
+            const bgColor = type === 'error' ? 'bg-red-500' : 'bg-green-500';
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white p-4 rounded z-50 shadow-lg`;
             notification.textContent = message;
             document.body.appendChild(notification);
             
