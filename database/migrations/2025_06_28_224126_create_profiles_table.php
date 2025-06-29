@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('template_type'); // brief, detailed
             $table->string('generation_status')->default('draft'); // draft, generating, generated, manual
             $table->timestamp('generated_at')->nullable(); // When profile was last generated
+            $table->timestamp('finalized_at')->nullable(); // When profile was marked as complete
+            $table->unsignedBigInteger('finalized_by')->nullable(); // Who finalized the profile
             $table->jsonb('generation_sources')->nullable(); // Track what sources were used (intake, resume, linkedin)
             $table->json('source_documents')->nullable(); // Track document IDs used for generation
             $table->text('html_content')->nullable(); // HTML rendered version
@@ -29,6 +31,7 @@ return new class extends Migration
             $table->foreign('candidate_id')->references('id')->on('candidates')->onDelete('cascade');
             $table->foreign('created_by')->references('id')->on('users')->onDelete('set null');
             $table->foreign('updated_by')->references('id')->on('users')->onDelete('set null');
+            $table->foreign('finalized_by')->references('id')->on('users')->onDelete('set null');
         });
     }
 

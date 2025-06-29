@@ -12,7 +12,7 @@
                 </p>
                 <div class="flex items-center mt-2 space-x-4">
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {{ $profile->status }}
+                        {{ $profile->generation_status }}
                     </span>
                     @if($profile->generated_at)
                         <span class="text-xs text-blue-600">

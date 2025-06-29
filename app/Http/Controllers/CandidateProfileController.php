@@ -387,50 +387,7 @@ class CandidateProfileController extends Controller
         return redirect()->route('profiles.show', $profile)->with('success', 'Profile updated successfully.');
     }
     
-    /**
-     * Regenerate a specific section of the profile.
-     */
-    public function regenerateSection(Request $request, Profile $profile): RedirectResponse
-    {
-        $request->validate([
-            'section' => 'required|string',
-        ]);
-        
-        $section = $request->input('section');
-        $content = $profile->content;
-        
-        // Simulate section regeneration (in future, would use AI)
-        $content[$section] = "Regenerated content for " . ucfirst(str_replace('_', ' ', $section)) . " section at " . now()->format('Y-m-d H:i:s');
-        
-        $profile->update([
-            'content' => $content,
-            'updated_by' => Auth::id(),
-        ]);
-        
-        return redirect()->route('profiles.show', $profile)->with('success', ucfirst(str_replace('_', ' ', $section)) . ' section regenerated successfully.');
-    }
-    
-    /**
-     * Regenerate the entire profile.
-     */
-    public function regenerateProfile(Profile $profile): RedirectResponse
-    {
-        $profile->update([
-            'generation_status' => 'generating',
-            'updated_by' => Auth::id(),
-        ]);
-        
-        $generatedContent = $this->generateProfileContent($profile);
-        
-        $profile->update([
-            'content' => $generatedContent,
-            'generation_status' => 'generated',
-            'generated_at' => now(),
-            'updated_by' => Auth::id(),
-        ]);
-        
-        return redirect()->route('profiles.show', $profile)->with('success', 'Entire profile regenerated successfully.');
-    }
+
 
     /**
      * Remove the specified resource from storage.
@@ -485,7 +442,7 @@ class CandidateProfileController extends Controller
             // Update profile generation timestamp
             $profile->update([
                 'generated_at' => now(),
-                'status' => 'generated',
+                'generation_status' => 'generated',
             ]);
             
             return response()->json(['success' => true, 'message' => 'Profile generated successfully']);
@@ -563,7 +520,7 @@ class CandidateProfileController extends Controller
     {
         try {
             $profile->update([
-                'status' => 'complete',
+                'generation_status' => 'complete',
                 'finalized_at' => now(),
                 'finalized_by' => Auth::id(),
             ]);
