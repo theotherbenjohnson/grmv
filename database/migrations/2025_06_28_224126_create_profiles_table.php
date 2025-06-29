@@ -16,7 +16,10 @@ return new class extends Migration
             $table->unsignedBigInteger('candidate_id');
             $table->string('name');
             $table->string('template_type'); // brief, detailed
-            $table->jsonb('content'); // Structured content of the profile
+            $table->string('generation_status')->default('draft'); // draft, generating, generated, manual
+            $table->timestamp('generated_at')->nullable(); // When profile was last generated
+            $table->jsonb('generation_sources')->nullable(); // Track what sources were used (intake, resume, linkedin)
+            $table->json('source_documents')->nullable(); // Track document IDs used for generation
             $table->text('html_content')->nullable(); // HTML rendered version
             $table->jsonb('settings')->nullable(); // Visual settings, toggle options, etc.
             $table->unsignedBigInteger('created_by')->nullable();

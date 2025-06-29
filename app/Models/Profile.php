@@ -21,13 +21,11 @@ class Profile extends Model
         'name',
         'template_type',
         'generation_status',
-        'content',
-        'intake_data',
-        'html_content',
-        'settings',
         'generated_at',
         'generation_sources',
         'source_documents',
+        'html_content',
+        'settings',
         'created_by',
         'updated_by',
     ];
@@ -38,12 +36,10 @@ class Profile extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'content' => 'array',
-        'intake_data' => 'array',
-        'settings' => 'array',
         'generated_at' => 'datetime',
         'generation_sources' => 'array',
         'source_documents' => 'array',
+        'settings' => 'array',
     ];
     
     /**
@@ -57,17 +53,37 @@ class Profile extends Model
     }
     
     /**
-     * Get the documents used for this profile.
+     * Get the intake responses for this profile.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function sourceDocuments(): HasMany
+    public function intakeResponses(): HasMany
+    {
+        return $this->hasMany(ProfileIntakeResponse::class);
+    }
+    
+    /**
+     * Get the section contents for this profile.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function sectionContents(): HasMany
+    {
+        return $this->hasMany(ProfileSectionContent::class);
+    }
+    
+    /**
+     * Get the documents used for this profile.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function sourceDocuments()
     {
         if (empty($this->source_documents)) {
-            return new \Illuminate\Database\Eloquent\Collection();
+            return collect();
         }
         
-        return Document::whereIn('id', $this->source_documents);
+        return Document::whereIn('id', $this->source_documents)->get();
     }
     
     /**
@@ -141,16 +157,6 @@ class Profile extends Model
     }
     
     /**
-     * Get the intake call questions with their answers.
-     *
-     * @return array
-     */
-    public function getIntakeQuestionsAttribute(): array
-    {
-        return $this->intake_data ?? [];
-    }
-    
-    /**
      * Get status badge color based on generation status.
      *
      * @return string
@@ -180,5 +186,103 @@ class Profile extends Model
             'manual' => 'Manual',
             default => 'Unknown'
         };
+    }
+    
+    /**
+     * Get intake responses as key-value array.
+     *
+     * @return array
+     */
+    public function getIntakeDataAttribute(): array
+    {
+        return $this->intakeResponses()
+            ->join('intake_questions', 'profile_intake_responses.intake_question_id', '=', 'intake_questions.id')
+            ->pluck('profile_intake_responses.response', 'intake_questions.key')
+            ->toArray();
+    }
+    
+    /**
+     * Get section content as key-value array.
+     *
+     * @return array
+     */
+    public function getContentAttribute(): array
+    {
+        return $this->sectionContents()
+            ->join('profile_sections', 'profile_section_contents.profile_section_id', '=', 'profile_sections.id')
+            ->pluck('profile_section_contents.content', 'profile_sections.key')
+            ->toArray();
+    }
+    
+    /**
+     * Get sections for this profile's template type.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getAvailableSections()
+    {
+        return ProfileSection::forTemplate($this->template_type)->ordered()->get();
+    }
+    
+    /**
+     * Get the content for a specific section.
+     *
+     * @param string $sectionKey
+     * @return ProfileSectionContent|null
+     */
+    public function getSectionContent(string $sectionKey): ?ProfileSectionContent
+    {
+        $section = ProfileSection::where('key', $sectionKey)->first();
+        
+        if (!$section) {
+            return null;
+        }
+        
+        return $this->sectionContents()
+            ->where('profile_section_id', $section->id)
+            ->first();
+    }
+    
+    /**
+     * Check if profile has any content.
+     *
+     * @return bool
+     */
+    public function hasContent(): bool
+    {
+        return $this->sectionContents()->count() > 0;
+    }
+    
+    /**
+     * Check if profile has intake responses.
+     *
+     * @return bool
+     */
+    public function hasIntakeData(): bool
+    {
+        return $this->intakeResponses()->count() > 0;
+    }
+    
+    /**
+     * Get completion percentage based on required sections.
+     *
+     * @return int
+     */
+    public function getCompletionPercentage(): int
+    {
+        $availableSections = $this->getAvailableSections();
+        $requiredSections = $availableSections->where('is_required', true);
+        
+        if ($requiredSections->count() === 0) {
+            return 100;
+        }
+        
+        $completedSections = $this->sectionContents()
+            ->whereIn('profile_section_id', $requiredSections->pluck('id'))
+            ->whereNotNull('content')
+            ->where('content', '!=', '')
+            ->count();
+        
+        return round(($completedSections / $requiredSections->count()) * 100);
     }
 }

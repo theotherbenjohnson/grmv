@@ -31,5 +31,10 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('grmvtest'),
             'role' => 'recruiter',
         ]);
+
+        $this->call([
+            IntakeQuestionsSeeder::class,
+            ProfileSectionsSeeder::class,
+        ]);
     }
 }
