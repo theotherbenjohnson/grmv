@@ -69,7 +69,7 @@ class Profile extends Model
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function sections(): HasMany
+    public function sectionContents(): HasMany
     {
         return $this->hasMany(ProfileSectionContent::class);
     }
@@ -229,7 +229,7 @@ class Profile extends Model
      */
     public function getContentAttribute(): array
     {
-        return $this->sections()
+        return $this->sectionContents()
             ->join('profile_sections', 'profile_section_contents.profile_section_id', '=', 'profile_sections.id')
             ->pluck('profile_section_contents.content', 'profile_sections.key')
             ->toArray();
@@ -259,7 +259,7 @@ class Profile extends Model
             return null;
         }
         
-        return $this->sections()
+        return $this->sectionContents()
             ->where('profile_section_id', $section->id)
             ->first();
     }
@@ -271,7 +271,7 @@ class Profile extends Model
      */
     public function hasContent(): bool
     {
-        return $this->sections()->count() > 0;
+        return $this->sectionContents()->count() > 0;
     }
     
     /**
@@ -298,7 +298,7 @@ class Profile extends Model
             return 100;
         }
         
-        $completedSections = $this->sections()
+        $completedSections = $this->sectionContents()
             ->whereIn('profile_section_id', $requiredSections->pluck('id'))
             ->whereNotNull('content')
             ->where('content', '!=', '')
