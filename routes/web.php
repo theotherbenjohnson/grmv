@@ -6,6 +6,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntakeCallController;
 use App\Http\Controllers\JobListingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Lead\CompanyLeadController;
+use App\Http\Controllers\Lead\CompanyLeadImportController;
+use App\Http\Controllers\Lead\CandidateLeadController;
+use App\Http\Controllers\Lead\CandidateLeadImportController;
+use App\Http\Controllers\Lead\LeadInteractionController;
+use App\Http\Controllers\Lead\LeadAISuggestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -70,6 +76,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/profiles/{profile}/finalize', [CandidateProfileController::class, 'finalizeProfile'])->name('profiles.finalize');
 
     Route::get('/profiles/{profile}/ai-tip/{question}', [\App\Http\Controllers\CandidateProfileController::class, 'getAITip'])->name('profiles.ai-tip');
+
+    // Leads
+    Route::prefix('leads')->name('leads.')->group(function () {
+        // Company leads
+        Route::get('/companies', [CompanyLeadController::class, 'index'])->name('company.index');
+        Route::post('/companies', [CompanyLeadController::class, 'store'])->name('company.store');
+        Route::get('/companies/import', [CompanyLeadImportController::class, 'create'])->name('company.import.create');
+        Route::post('/companies/import/preview', [CompanyLeadImportController::class, 'preview'])->name('company.import.preview');
+        Route::post('/companies/import/perform', [CompanyLeadImportController::class, 'perform'])->name('company.import.perform');
+
+        // Candidate leads
+        Route::get('/candidates', [CandidateLeadController::class, 'index'])->name('candidate.index');
+        Route::post('/candidates', [CandidateLeadController::class, 'store'])->name('candidate.store');
+        Route::get('/candidates/import', [CandidateLeadImportController::class, 'create'])->name('candidate.import.create');
+        Route::post('/candidates/import/preview', [CandidateLeadImportController::class, 'preview'])->name('candidate.import.preview');
+        Route::post('/candidates/import/perform', [CandidateLeadImportController::class, 'perform'])->name('candidate.import.perform');
+
+        // Interactions
+        Route::post('/interactions', [LeadInteractionController::class, 'store'])->name('interactions.store');
+
+        // AI Suggest
+        Route::get('/suggest/{type}/{id}', [LeadAISuggestController::class, 'suggest'])->name('ai.suggest');
+    });
 });
 
 require __DIR__.'/auth.php';

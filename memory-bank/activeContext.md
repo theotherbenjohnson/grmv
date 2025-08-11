@@ -122,11 +122,22 @@ The AI-Assisted Intake Call Management System represents a **transformational up
 ## Next Development Areas
 With the intake call system complete, the next high-value features would be:
 
+- **Leads Management** - NEW: Company and Candidate leads with CSV import, source tracking, contact logging, and AI follow-up suggestions
 - **Document Management System** - Resume/LinkedIn PDF upload and parsing
 - **Advanced Analytics** - Recruitment pipeline reporting and metrics
 - **Client Portal** - Profile sharing and feedback collection
 - **Export Functionality** - PDF profile generation for client distribution
 - **Performance Optimization** - Background processing and caching
 - **Multi-user Features** - Role-based permissions and team management
+
+### Leads Management - Current Status
+- Added tables: `lead_lists`, `companies`, `company_leads`, `candidate_leads`, `lead_interactions`
+- Import workflow: CSV import for company and candidate leads with de-dupe
+  - Company leads: unique on `name` (case-insensitive)
+  - Candidate leads: email (case-insensitive) primary, fallback normalized phone
+- Source tracking via `lead_lists` (filter/sort/search)
+- Manual interaction logging with subject/message and timestamps
+- AI follow-up suggestions via `LeadAIAssistantService` and UI Suggest button
+- Sidebar: new `Leads` section linking to Company/Candidate leads
 
 The GRMV system now provides **end-to-end recruitment workflow automation** with AI assistance at every step! 🚀✨ 

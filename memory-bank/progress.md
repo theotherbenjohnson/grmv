@@ -400,6 +400,13 @@ The system is architecturally complete and production-ready. The immediate next 
 - **Error Resolution**: All controller and model issues resolved
 
 ### Core System Foundation ✅
+### January 2025 - Leads Management MVP ✅
+- Added Leads module with sidebar navigation
+- New schema: `lead_lists`, `companies`, `company_leads`, `candidate_leads`, `lead_interactions`
+- CSV importers with de-duplication rules (companies by name; candidates by email then phone)
+- Source tracking with filter/search
+- Manual contact logging UI with AI follow-up Suggest button
+
 - **Database Architecture**: Complete with all relationships
 - **User Interface**: Professional legal industry standard
 - **AI Integration**: GPT-4 with optimized prompting and caching
